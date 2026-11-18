@@ -1,6 +1,6 @@
 import { ignore } from "opshot";
 import { loadOrder } from "./openerScript";
-import { dealOrder, type OrderFilter } from "./orders";
+import { dealOrder, pickCategory, type Category, type OrderFilter } from "./orders";
 import {
 	isComplete,
 	judge,
@@ -43,7 +43,7 @@ export interface PracticeSession {
 const checkpointOf = (game: Game, state: PlanState): Checkpoint => ignore({ snapshot: game.snapshot(), state });
 
 export const initialPractice = (opener: Opener, handling: Handling): PracticeSession => {
-	const order = dealOrder(opener, "no-hold");
+	const order = dealOrder(opener, pickCategory("no-hold"));
 	const game = loadOrder(handling, order);
 	const start = checkpointOf(game, startState(order));
 
@@ -74,8 +74,13 @@ const clear = (session: PracticeSession, opener: Opener, handling: Handling): vo
 	dealPractice(session, opener, handling);
 };
 
-export const dealPractice = (session: PracticeSession, opener: Opener, handling: Handling): void => {
-	const order = dealOrder(opener, session.filter);
+export const dealPractice = (
+	session: PracticeSession,
+	opener: Opener,
+	handling: Handling,
+	category: Category = pickCategory(session.filter),
+): void => {
+	const order = dealOrder(opener, category);
 	const game = loadOrder(handling, order);
 	const start = checkpointOf(game, startState(order));
 

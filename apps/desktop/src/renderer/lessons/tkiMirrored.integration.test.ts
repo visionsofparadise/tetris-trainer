@@ -2,7 +2,7 @@ import { DEFAULT_CONFIG, dropSteps, Mino, type Piece } from "@tetris-trainer/gam
 import { describe, expect, it } from "vitest";
 import { openerProblems, playPlan, playUntilPaused } from "./opener/openerChecks";
 import { planScript } from "./opener/openerScript";
-import { categorize, ordersByCategory } from "./opener/orders";
+import { categorize, ordersByCategory, type Category } from "./opener/orders";
 import { plan, startState } from "./opener/planner";
 import {
 	declareImpossible,
@@ -40,24 +40,10 @@ const hardDropOnly: Opener = {
 const buildsHoldingOnlyT = (order: ReadonlyArray<Piece>): boolean =>
 	plan(hardDropOnly, startState([...order.filter((piece) => piece !== T), T]), false) !== null;
 
-const practice = (filter: PracticeSession["filter"]): PracticeSession => {
+const practice = (category: Category): PracticeSession => {
 	const session = initialPractice(TKI_MIRRORED, HANDLING);
 
-	session.filter = filter;
-	dealPractice(session, TKI_MIRRORED, HANDLING);
-	session.game.resume();
-
-	return session;
-};
-
-const impossiblePractice = (): PracticeSession => {
-	const session = initialPractice(TKI_MIRRORED, HANDLING);
-
-	session.filter = "mixed";
-
-	do dealPractice(session, TKI_MIRRORED, HANDLING);
-	while (categorize(TKI_MIRRORED, session.order) !== "impossible");
-
+	dealPractice(session, TKI_MIRRORED, HANDLING, category);
 	session.game.resume();
 
 	return session;
@@ -104,7 +90,7 @@ describe("TKI mirrored", () => {
 	});
 
 	it("shows a practice mistake, retries from it and deals the next order on a clear", () => {
-		const session = practice("with-hold");
+		const session = practice("hold");
 		const first = session.state.current;
 
 		if (first === "next-bag") throw new Error("A dealt order starts with a piece");
@@ -124,7 +110,7 @@ describe("TKI mirrored", () => {
 	});
 
 	it("marks an impossible call right only when the order can't be built", () => {
-		const impossible = impossiblePractice();
+		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, TKI_MIRRORED, HANDLING);

@@ -2,7 +2,7 @@ import { DEFAULT_CONFIG, DEMO_HANDLING, dropSteps, Mino, placementCells, type Pi
 import { describe, expect, it } from "vitest";
 import { openerProblems, playUntilPaused } from "./opener/openerChecks";
 import { loadOrder, planScript } from "./opener/openerScript";
-import { categorize, ordersByCategory } from "./opener/orders";
+import { ordersByCategory, type Category } from "./opener/orders";
 import { plan, startState } from "./opener/planner";
 import {
 	declareImpossible,
@@ -18,24 +18,10 @@ const { L, I, Z, S, O, J, T } = Mino;
 const FAST = { keyWait: 0, decisionWait: 0 };
 const HANDLING = { ...DEFAULT_CONFIG.handling, sdf: 41 };
 
-const practice = (filter: PracticeSession["filter"]): PracticeSession => {
+const practice = (category: Category): PracticeSession => {
 	const session = initialPractice(PCO, HANDLING);
 
-	session.filter = filter;
-	dealPractice(session, PCO, HANDLING);
-	session.game.resume();
-
-	return session;
-};
-
-const impossiblePractice = (): PracticeSession => {
-	const session = initialPractice(PCO, HANDLING);
-
-	session.filter = "mixed";
-
-	do dealPractice(session, PCO, HANDLING);
-	while (categorize(PCO, session.order) !== "impossible");
-
+	dealPractice(session, PCO, HANDLING, category);
 	session.game.resume();
 
 	return session;
@@ -90,7 +76,7 @@ describe("PCO", () => {
 	});
 
 	it("shows a practice mistake, retries from it and deals the next order on a clear", () => {
-		const session = practice("with-hold");
+		const session = practice("hold");
 		const first = session.state.current;
 
 		if (first === "next-bag") throw new Error("A dealt order starts with a piece");
@@ -110,7 +96,7 @@ describe("PCO", () => {
 	});
 
 	it("marks an impossible call right only when the order can't be built", () => {
-		const impossible = impossiblePractice();
+		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, PCO, HANDLING);

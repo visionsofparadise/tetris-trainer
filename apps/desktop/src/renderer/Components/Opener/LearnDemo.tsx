@@ -43,7 +43,8 @@ export function LearnDemo({ opener, notes, pause, context }: LearnDemoProps) {
 	const [session] = useState(() => {
 		const created = createMutableState<WatchSession>(initialWatch(opener));
 
-		dealWatch(created, opener, DEMO_POOL);
+		created.filter = DEMO_POOL;
+		dealWatch(created, opener);
 
 		return created;
 	});

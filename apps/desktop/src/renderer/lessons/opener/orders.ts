@@ -6,10 +6,17 @@ export type Category = "no-hold" | "hold" | "impossible";
 
 export type OrderFilter = "no-hold" | "with-hold" | "mixed";
 
-const POOLS: Record<OrderFilter, ReadonlyArray<Category>> = {
-	"no-hold": ["no-hold"],
-	"with-hold": ["no-hold", "hold"],
-	mixed: ["no-hold", "hold", "impossible"],
+const CHANCES: Record<OrderFilter, ReadonlyArray<readonly [Category, number]>> = {
+	"no-hold": [["no-hold", 1]],
+	"with-hold": [
+		["no-hold", 1 / 2],
+		["hold", 1 / 2],
+	],
+	mixed: [
+		["no-hold", 1 / 3],
+		["hold", 1 / 3],
+		["impossible", 1 / 3],
+	],
 };
 
 const permutations = (pieces: ReadonlyArray<Piece>): Array<Array<Piece>> =>
@@ -49,5 +56,22 @@ const pick = <T>(items: ReadonlyArray<T>, random: () => number): T => {
 	return item;
 };
 
-export const dealOrder = (opener: Opener, filter: OrderFilter, random = Math.random): Array<Piece> =>
-	pick(ordersByCategory(opener)[pick(POOLS[filter], random)], random);
+export const pickCategory = (filter: OrderFilter, random = Math.random): Category => {
+	const chances = CHANCES[filter];
+	let roll = random();
+
+	for (const [category, chance] of chances) {
+		if (roll < chance) return category;
+
+		roll -= chance;
+	}
+
+	const last = chances.at(-1);
+
+	if (!last) throw new Error(`The ${filter} mode has no categories`);
+
+	return last[0];
+};
+
+export const dealOrder = (opener: Opener, category: Category, random = Math.random): Array<Piece> =>
+	pick(ordersByCategory(opener)[category], random);

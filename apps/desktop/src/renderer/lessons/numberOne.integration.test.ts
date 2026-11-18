@@ -2,7 +2,7 @@ import { DEFAULT_CONFIG, Mino, type Piece } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
 import { openerProblems, playPlan, playUntilPaused } from "./opener/openerChecks";
 import { planScript } from "./opener/openerScript";
-import { categorize, ordersByCategory } from "./opener/orders";
+import { categorize, ordersByCategory, type Category } from "./opener/orders";
 import { plan } from "./opener/planner";
 import { declareImpossible, dealPractice, initialPractice, type PracticeSession } from "./opener/practiceSession";
 import { NUMBER_ONE } from "./numberOne";
@@ -48,24 +48,10 @@ const twoWait = (order: ReadonlyArray<Piece>): boolean => {
 const joined = (orders: ReadonlyArray<ReadonlyArray<Piece>>): Array<string> =>
 	orders.map((order) => order.join("")).sort();
 
-const practice = (filter: PracticeSession["filter"]): PracticeSession => {
+const practice = (category: Category): PracticeSession => {
 	const session = initialPractice(NUMBER_ONE, HANDLING);
 
-	session.filter = filter;
-	dealPractice(session, NUMBER_ONE, HANDLING);
-	session.game.resume();
-
-	return session;
-};
-
-const impossiblePractice = (): PracticeSession => {
-	const session = initialPractice(NUMBER_ONE, HANDLING);
-
-	session.filter = "mixed";
-
-	do dealPractice(session, NUMBER_ONE, HANDLING);
-	while (categorize(NUMBER_ONE, session.order) !== "impossible");
-
+	dealPractice(session, NUMBER_ONE, HANDLING, category);
 	session.game.resume();
 
 	return session;
@@ -111,12 +97,12 @@ describe("Number One", () => {
 	});
 
 	it("plays a dealt hold order to a clear and marks an impossible call right only when the order can't be built", () => {
-		const session = practice("with-hold");
+		const session = practice("hold");
 
 		session.game.input(planScript(plan(NUMBER_ONE, session.state) ?? [], FAST));
 		playUntilPaused(session.game);
 
-		const impossible = impossiblePractice();
+		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, NUMBER_ONE, HANDLING);

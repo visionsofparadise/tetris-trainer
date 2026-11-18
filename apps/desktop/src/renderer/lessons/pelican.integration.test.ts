@@ -2,7 +2,7 @@ import { DEFAULT_CONFIG, dropSteps, Mino, type Piece } from "@tetris-trainer/gam
 import { describe, expect, it } from "vitest";
 import { openerProblems, playPlan, playUntilPaused } from "./opener/openerChecks";
 import { planScript } from "./opener/openerScript";
-import { categorize, ordersByCategory } from "./opener/orders";
+import { categorize, ordersByCategory, type Category } from "./opener/orders";
 import { plan } from "./opener/planner";
 import {
 	declareImpossible,
@@ -16,24 +16,10 @@ import { PELICAN } from "./pelican";
 const FAST = { keyWait: 0, decisionWait: 0 };
 const HANDLING = { ...DEFAULT_CONFIG.handling, sdf: 41 };
 
-const practice = (filter: PracticeSession["filter"]): PracticeSession => {
+const practice = (category: Category): PracticeSession => {
 	const session = initialPractice(PELICAN, HANDLING);
 
-	session.filter = filter;
-	dealPractice(session, PELICAN, HANDLING);
-	session.game.resume();
-
-	return session;
-};
-
-const impossiblePractice = (): PracticeSession => {
-	const session = initialPractice(PELICAN, HANDLING);
-
-	session.filter = "mixed";
-
-	do dealPractice(session, PELICAN, HANDLING);
-	while (categorize(PELICAN, session.order) !== "impossible");
-
+	dealPractice(session, PELICAN, HANDLING, category);
 	session.game.resume();
 
 	return session;
@@ -109,7 +95,7 @@ describe("Pelican", () => {
 	});
 
 	it("shows a practice mistake, retries from it and deals the next order on a clear", () => {
-		const session = practice("with-hold");
+		const session = practice("hold");
 		const first = session.state.current;
 
 		if (first === "next-bag") throw new Error("A dealt order starts with a piece");
@@ -130,7 +116,7 @@ describe("Pelican", () => {
 	});
 
 	it("marks an impossible call right only when the order can't be built", () => {
-		const impossible = impossiblePractice();
+		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, PELICAN, HANDLING);
