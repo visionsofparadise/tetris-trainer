@@ -4,15 +4,12 @@ import type { Opener } from "./Opener";
 
 export type Category = "no-hold" | "hold" | "impossible";
 
-export type OrderFilter = Category | "mixed";
+export type OrderFilter = "no-hold" | "with-hold" | "mixed";
 
-export type OrderPool = OrderFilter | "possible";
-
-const CATEGORIES: ReadonlyArray<Category> = ["no-hold", "hold", "impossible"];
-
-const POOLS: Record<"mixed" | "possible", ReadonlyArray<Category>> = {
-	mixed: CATEGORIES,
-	possible: ["no-hold", "hold"],
+const POOLS: Record<OrderFilter, ReadonlyArray<Category>> = {
+	"no-hold": ["no-hold"],
+	"with-hold": ["no-hold", "hold"],
+	mixed: ["no-hold", "hold", "impossible"],
 };
 
 const permutations = (pieces: ReadonlyArray<Piece>): Array<Array<Piece>> =>
@@ -52,8 +49,5 @@ const pick = <T>(items: ReadonlyArray<T>, random: () => number): T => {
 	return item;
 };
 
-export const dealOrder = (opener: Opener, pool: OrderPool, random = Math.random): Array<Piece> => {
-	const category = pool === "mixed" || pool === "possible" ? pick(POOLS[pool], random) : pool;
-
-	return pick(ordersByCategory(opener)[category], random);
-};
+export const dealOrder = (opener: Opener, filter: OrderFilter, random = Math.random): Array<Piece> =>
+	pick(ordersByCategory(opener)[pick(POOLS[filter], random)], random);

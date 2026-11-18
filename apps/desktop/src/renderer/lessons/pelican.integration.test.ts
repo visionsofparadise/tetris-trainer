@@ -26,6 +26,19 @@ const practice = (filter: PracticeSession["filter"]): PracticeSession => {
 	return session;
 };
 
+const impossiblePractice = (): PracticeSession => {
+	const session = initialPractice(PELICAN, HANDLING);
+
+	session.filter = "mixed";
+
+	do dealPractice(session, PELICAN, HANDLING);
+	while (categorize(PELICAN, session.order) !== "impossible");
+
+	session.game.resume();
+
+	return session;
+};
+
 const allOrders = (): Array<Array<Piece>> => {
 	const { "no-hold": noHold, hold, impossible } = ordersByCategory(PELICAN);
 
@@ -96,7 +109,7 @@ describe("Pelican", () => {
 	});
 
 	it("shows a practice mistake, retries from it and deals the next order on a clear", () => {
-		const session = practice("hold");
+		const session = practice("with-hold");
 		const first = session.state.current;
 
 		if (first === "next-bag") throw new Error("A dealt order starts with a piece");
@@ -117,7 +130,7 @@ describe("Pelican", () => {
 	});
 
 	it("marks an impossible call right only when the order can't be built", () => {
-		const impossible = practice("impossible");
+		const impossible = impossiblePractice();
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, PELICAN, HANDLING);

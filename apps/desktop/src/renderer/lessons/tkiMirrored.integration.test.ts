@@ -50,6 +50,19 @@ const practice = (filter: PracticeSession["filter"]): PracticeSession => {
 	return session;
 };
 
+const impossiblePractice = (): PracticeSession => {
+	const session = initialPractice(TKI_MIRRORED, HANDLING);
+
+	session.filter = "mixed";
+
+	do dealPractice(session, TKI_MIRRORED, HANDLING);
+	while (categorize(TKI_MIRRORED, session.order) !== "impossible");
+
+	session.game.resume();
+
+	return session;
+};
+
 describe("TKI mirrored", () => {
 	it("loads every slide and builds every planned order into its positions", () => {
 		expect(openerProblems(TKI_MIRRORED)).toEqual([]);
@@ -91,7 +104,7 @@ describe("TKI mirrored", () => {
 	});
 
 	it("shows a practice mistake, retries from it and deals the next order on a clear", () => {
-		const session = practice("hold");
+		const session = practice("with-hold");
 		const first = session.state.current;
 
 		if (first === "next-bag") throw new Error("A dealt order starts with a piece");
@@ -111,7 +124,7 @@ describe("TKI mirrored", () => {
 	});
 
 	it("marks an impossible call right only when the order can't be built", () => {
-		const impossible = practice("impossible");
+		const impossible = impossiblePractice();
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, TKI_MIRRORED, HANDLING);

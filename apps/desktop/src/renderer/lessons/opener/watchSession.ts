@@ -1,7 +1,7 @@
 import { DEMO_HANDLING } from "@tetris-trainer/game";
 import { ignore } from "opshot";
 import { DEMO_PACING, loadOrder, planScript } from "./openerScript";
-import { categorize, dealOrder, type Category, type OrderFilter, type OrderPool } from "./orders";
+import { categorize, dealOrder, type Category, type OrderFilter } from "./orders";
 import { impossibleReason, plan, startState, type Decision } from "./planner";
 import type { Opener } from "./Opener";
 import type { Banner } from "../../models/Banner";
@@ -42,8 +42,8 @@ export const initialWatch = (opener: Opener): WatchSession => {
 	};
 };
 
-export const dealWatch = (session: WatchSession, opener: Opener, pool: OrderPool = session.filter): void => {
-	const order = dealOrder(opener, pool);
+export const dealWatch = (session: WatchSession, opener: Opener, filter: OrderFilter = session.filter): void => {
+	const order = dealOrder(opener, filter);
 	const decisions = plan(opener, startState(order));
 	const game = loadOrder(DEMO_HANDLING, order);
 
@@ -73,7 +73,7 @@ export const dealWatch = (session: WatchSession, opener: Opener, pool: OrderPool
 
 			game.pause();
 			session.clears++;
-			dealWatch(session, opener, pool);
+			dealWatch(session, opener, filter);
 		};
 
 		session.banner = null;

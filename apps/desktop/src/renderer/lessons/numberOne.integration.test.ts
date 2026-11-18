@@ -58,6 +58,19 @@ const practice = (filter: PracticeSession["filter"]): PracticeSession => {
 	return session;
 };
 
+const impossiblePractice = (): PracticeSession => {
+	const session = initialPractice(NUMBER_ONE, HANDLING);
+
+	session.filter = "mixed";
+
+	do dealPractice(session, NUMBER_ONE, HANDLING);
+	while (categorize(NUMBER_ONE, session.order) !== "impossible");
+
+	session.game.resume();
+
+	return session;
+};
+
 describe("Number One", () => {
 	it("loads every slide and builds every planned order into its positions", () => {
 		expect(openerProblems(NUMBER_ONE)).toEqual([]);
@@ -98,12 +111,12 @@ describe("Number One", () => {
 	});
 
 	it("plays a dealt hold order to a clear and marks an impossible call right only when the order can't be built", () => {
-		const session = practice("hold");
+		const session = practice("with-hold");
 
 		session.game.input(planScript(plan(NUMBER_ONE, session.state) ?? [], FAST));
 		playUntilPaused(session.game);
 
-		const impossible = practice("impossible");
+		const impossible = impossiblePractice();
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, NUMBER_ONE, HANDLING);

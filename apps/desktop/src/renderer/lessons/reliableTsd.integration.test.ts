@@ -26,6 +26,19 @@ const practice = (filter: PracticeSession["filter"]): PracticeSession => {
 	return session;
 };
 
+const impossiblePractice = (): PracticeSession => {
+	const session = initialPractice(RELIABLE_TSD, HANDLING);
+
+	session.filter = "mixed";
+
+	do dealPractice(session, RELIABLE_TSD, HANDLING);
+	while (categorize(RELIABLE_TSD, session.order) !== "impossible");
+
+	session.game.resume();
+
+	return session;
+};
+
 const comesBefore = (order: ReadonlyArray<Piece>, first: Piece, second: Piece): boolean =>
 	order.indexOf(first) < order.indexOf(second);
 
@@ -90,7 +103,7 @@ describe("Reliable TSD", () => {
 	});
 
 	it("shows a practice mistake, retries from it and deals the next order on a clear", () => {
-		const session = practice("hold");
+		const session = practice("with-hold");
 		const first = session.state.current;
 
 		if (first === "next-bag") throw new Error("A dealt order starts with a piece");
@@ -126,7 +139,7 @@ describe("Reliable TSD", () => {
 	});
 
 	it("marks an impossible call right only when the order can't be built", () => {
-		const impossible = practice("impossible");
+		const impossible = impossiblePractice();
 		const possible = practice("no-hold");
 
 		declareImpossible(impossible, RELIABLE_TSD, HANDLING);

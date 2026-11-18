@@ -3,7 +3,7 @@ import type { Category, OrderFilter } from "../lessons/opener/orders";
 
 export const ORDER_OPTIONS: ReadonlyArray<SegmentedOption<OrderFilter>> = [
 	{ value: "no-hold", label: "No hold" },
-	{ value: "hold", label: "With hold" },
+	{ value: "with-hold", label: "With hold" },
 	{ value: "mixed", label: "With impossible" },
 ];
 

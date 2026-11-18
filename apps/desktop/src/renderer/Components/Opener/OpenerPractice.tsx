@@ -47,9 +47,8 @@ const GUIDE_OPTIONS: ReadonlyArray<SegmentedOption<Guide>> = [
 
 const STAGE_TEXT: Record<OrderFilter, string> = {
 	"no-hold": "Every order can be built by placing each piece as it comes.",
-	hold: "Every order needs hold somewhere to be built.",
+	"with-hold": "Some orders need hold somewhere to be built.",
 	mixed: "Some orders can't be built. Press Impossible before your first piece when you spot one.",
-	impossible: "No order can be built. Press Impossible before your first piece.",
 };
 
 interface PracticeViewProps {
@@ -73,7 +72,7 @@ const PracticeView = scope<PracticeViewProps>(
 		const pieces = pieceCount(opener);
 		const placed = placedCount(opener, session.state);
 		const isMistake = status === "mistake";
-		const canCallImpossible = status === "playing" && (filter === "mixed" || filter === "impossible");
+		const canCallImpossible = status === "playing" && filter === "mixed";
 		const pause = usePause(context);
 		const { resume } = pause;
 		const [guide, setGuide] = useState<Guide>("off");
