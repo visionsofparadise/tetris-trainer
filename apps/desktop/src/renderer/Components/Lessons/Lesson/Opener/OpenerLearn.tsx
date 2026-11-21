@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { SlideDeck } from "../SlideDeck";
 import { OpenerSlide } from "./OpenerSlide";
-import type { Opener, Slide } from "../../../../lessons/opener/Opener";
+import type { Opener, Slide } from "./models/Opener";
 import type { LessonScreenProps } from "../../../../models/Lesson";
 import type { PauseControl } from "../../../../models/PauseControl";
 

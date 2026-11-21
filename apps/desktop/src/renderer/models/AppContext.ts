@@ -1,9 +1,9 @@
 import type { LessonGroup } from "./Lesson";
 import type { Main } from "./Main";
 import type { MainEvents } from "./MainEvents";
+import type { SearchClient } from "./SearchClient";
 import type { Settings } from "./Settings";
 import type { Sound } from "./Sound";
-import type { SearchClient } from "../search/SearchClient";
 
 export interface AppContext {
 	readonly main: Main;

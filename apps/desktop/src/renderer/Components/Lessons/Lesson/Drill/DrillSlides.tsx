@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { SlideDeck, type DeckSlide } from "../SlideDeck";
-import type { DrillLearn } from "../../../../lessons/drill/drillLesson";
+import type { DrillLearn } from "./utils/drillLesson";
 import type { LessonScreenProps } from "../../../../models/Lesson";
 import type { PauseControl } from "../../../../models/PauseControl";
 

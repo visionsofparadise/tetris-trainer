@@ -6,16 +6,6 @@ import { useCue } from "../../../../hooks/useCue";
 import { useGameKeyboard } from "../../../../hooks/useGameKeyboard";
 import { useKeyPress } from "../../../../hooks/useKeyPress";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import { pieceCount, placedCount, plan } from "../../../../lessons/opener/planner";
-import {
-	dealPractice,
-	declareImpossible,
-	initialPractice,
-	restartOrder,
-	retryMistake,
-	setPracticeFilter,
-	type PracticeSession,
-} from "../../../../lessons/opener/practiceSession";
 import { decisionMarks, NO_MARKS } from "../../../../utils/decisionMarks";
 import { keyLabel } from "../../../../utils/keyLabel";
 import { mistakeMarks, mistakeNotes } from "../../../../utils/mistakeNotes";
@@ -30,8 +20,18 @@ import { LabelRow } from "../../../UI/LabelRow";
 import { LessonShell } from "../LessonShell";
 import { Segmented, type SegmentedOption } from "../Segmented";
 import { ProgressSegments } from "./ProgressSegments";
-import type { Opener } from "../../../../lessons/opener/Opener";
-import type { OrderFilter } from "../../../../lessons/opener/orders";
+import { pieceCount, placedCount, plan } from "./utils/planner";
+import {
+	dealPractice,
+	declareImpossible,
+	initialPractice,
+	restartOrder,
+	retryMistake,
+	setPracticeFilter,
+	type PracticeSession,
+} from "./utils/practiceSession";
+import type { Opener } from "./models/Opener";
+import type { OrderFilter } from "./utils/orders";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";

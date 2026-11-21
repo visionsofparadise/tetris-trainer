@@ -3,13 +3,6 @@ import { scope } from "opshot/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCue } from "../../../../hooks/useCue";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import {
-	dealWatch,
-	initialWatch,
-	setWatchFilter,
-	setWatchSpeed,
-	type WatchSession,
-} from "../../../../lessons/opener/watchSession";
 import { decisionMarks } from "../../../../utils/decisionMarks";
 import { CATEGORY_SHORT_LABELS, ORDER_OPTIONS } from "../../../../utils/orderOptions";
 import { PlayArea } from "../../../Board/PlayArea";
@@ -22,7 +15,8 @@ import { Segmented } from "../Segmented";
 import { SpeedSlider } from "../SpeedSlider";
 import { BannerCard } from "./BannerCard";
 import { OrderGlyphs } from "./OrderGlyphs";
-import type { Opener } from "../../../../lessons/opener/Opener";
+import { dealWatch, initialWatch, setWatchFilter, setWatchSpeed, type WatchSession } from "./utils/watchSession";
+import type { Opener } from "./models/Opener";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";

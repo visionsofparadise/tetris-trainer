@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { slideNotes } from "../../../../utils/slideNotes";
 import { SlideBoard } from "../Opener/SlideBoard";
-import type { Slide } from "../../../../lessons/opener/Opener";
 import type { AppContext } from "../../../../models/AppContext";
+import type { Slide } from "../Opener/models/Opener";
 
 interface BoardSlideProps {
 	readonly slide: Slide;

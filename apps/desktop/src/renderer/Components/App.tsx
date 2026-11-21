@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { LESSON_GROUPS } from "../lessons/catalog";
 import { mainEvents } from "../models/mainEventsOfWindow";
 import { createSettings } from "../models/Settings";
-import { createWorkerSearch } from "../search/workerSearch";
 import { createSound } from "../utils/createSound";
 import { findLessonPlace } from "../utils/lessonViews";
 import { restoreNavigation, toward, type Navigation } from "../utils/navigation";
+import { createWorkerSearch } from "../utils/workerSearch";
+import { LESSON_GROUPS } from "./Lessons/utils/catalog";
 import { Play } from "./Play";
 import type { AppContext } from "../models/AppContext";
 import type { View } from "../models/View";

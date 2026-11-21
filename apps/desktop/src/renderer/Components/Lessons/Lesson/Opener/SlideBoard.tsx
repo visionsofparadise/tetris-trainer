@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import { loadSlide } from "../../../../lessons/opener/openerScript";
 import { slideMarks } from "../../../../utils/slideNotes";
 import { BoardNotes } from "../../../Board/BoardNotes";
 import { PlayArea } from "../../../Board/PlayArea";
-import type { Slide } from "../../../../lessons/opener/Opener";
+import { loadSlide } from "./utils/openerScript";
+import type { Slide } from "./models/Opener";
 import type { AppContext } from "../../../../models/AppContext";
 import type { BoardNote } from "../../../../models/BoardNote";
 

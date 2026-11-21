@@ -1,11 +1,11 @@
 import { finesseRoutes } from "@tetris-trainer/game";
 import { useMemo } from "react";
-import { playerOf } from "../../../../../lessons/drill/player";
-import { routeScript } from "../../../../../lessons/finesse/routeScript";
-import { slideNotes, type FinesseSlide as Slide } from "../../../../../lessons/finesse/slides";
-import { pieceSetup, targetMarks } from "../../../../../lessons/finesse/targets";
 import { BoardNotes } from "../../../../Board/BoardNotes";
+import { playerOf } from "../utils/player";
 import { RouteDemo } from "./RouteDemo";
+import { routeScript } from "./utils/routeScript";
+import { slideNotes, type FinesseSlide as Slide } from "./utils/slides";
+import { pieceSetup, targetMarks } from "./utils/targets";
 import type { AppContext } from "../../../../../models/AppContext";
 import type { BoardNote } from "../../../../../models/BoardNote";
 import type { PauseControl } from "../../../../../models/PauseControl";

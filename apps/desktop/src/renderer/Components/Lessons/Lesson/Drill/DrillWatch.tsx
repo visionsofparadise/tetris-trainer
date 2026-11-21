@@ -2,15 +2,6 @@ import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useCallback, useEffect, useState } from "react";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import {
-	createDrillWatch,
-	dealDrillWatch,
-	setDrillWatchSpeed,
-	stopDrillWatch,
-	type DealWatch,
-	type DrillWatchSession,
-} from "../../../../lessons/drill/drillWatch";
-import { playerOf } from "../../../../lessons/drill/player";
 import { PlayArea } from "../../../Board/PlayArea";
 import { SuccessFlash } from "../../../Board/SuccessFlash";
 import { LabelRow } from "../../../UI/LabelRow";
@@ -18,7 +9,16 @@ import { LessonShell } from "../LessonShell";
 import { NarrationList } from "../NarrationList";
 import { NextButton } from "../NextButton";
 import { SpeedSlider } from "../SpeedSlider";
-import type { DrillWords } from "../../../../lessons/drill/Drill";
+import {
+	createDrillWatch,
+	dealDrillWatch,
+	setDrillWatchSpeed,
+	stopDrillWatch,
+	type DealWatch,
+	type DrillWatchSession,
+} from "./utils/drillWatch";
+import { playerOf } from "./utils/player";
+import type { DrillWords } from "./models/Drill";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";
