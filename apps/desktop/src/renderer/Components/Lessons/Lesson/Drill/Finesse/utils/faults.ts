@@ -20,8 +20,8 @@ import {
 	type ShiftKey,
 } from "@tetris-trainer/game";
 import { isTurn, isUprightVertical, opposite, touchesWall } from "./targets";
-import type { BoardOverlay } from "../../../../../../models/BoardOverlay";
 import type { Tone } from "../../../../../../models/Tone";
+import type { BoardOverlay } from "../../../../../Board/PlayArea";
 import type { KeyComparison, Player } from "../../models/Drill";
 
 type FaultKind =

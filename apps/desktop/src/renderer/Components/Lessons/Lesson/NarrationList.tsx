@@ -13,7 +13,7 @@ export function NarrationList({ lines, current, className }: NarrationListProps)
 		<ol className={cn("-mr-2 flex min-h-28 flex-1 flex-col gap-3 overflow-y-auto pr-2", className)}>
 			{lines.map((line, index) => (
 				<ListRow
-					key={`${index}-${line}`}
+					key={current === undefined ? index : `${index}-${line}`}
 					number={index + 1}
 					detail={<PieceText text={line} />}
 					isCurrent={index === current}

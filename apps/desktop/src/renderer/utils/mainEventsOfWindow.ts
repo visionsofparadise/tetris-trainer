@@ -1,4 +1,4 @@
-import { MainEvents } from "./MainEvents";
+import { MainEvents } from "../models/MainEvents";
 
 export const mainEvents = new MainEvents(window.main);
 

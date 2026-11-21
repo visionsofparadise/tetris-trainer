@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { mainEvents } from "../models/mainEventsOfWindow";
 import { createSettings } from "../models/Settings";
 import { createSound } from "../utils/createSound";
 import { findLessonPlace } from "../utils/lessonViews";
+import { mainEvents } from "../utils/mainEventsOfWindow";
 import { restoreNavigation, toward, type Navigation } from "../utils/navigation";
 import { createWorkerSearch } from "../utils/workerSearch";
 import { LESSON_GROUPS } from "./Lessons/utils/catalog";

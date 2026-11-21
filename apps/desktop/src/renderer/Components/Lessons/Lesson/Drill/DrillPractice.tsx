@@ -27,9 +27,9 @@ import {
 import { playerOf } from "./utils/player";
 import type { Drill, DrillStage, JudgeContext } from "./models/Drill";
 import type { AppContext } from "../../../../models/AppContext";
-import type { BoardOverlay } from "../../../../models/BoardOverlay";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";
+import type { BoardOverlay } from "../../../Board/PlayArea";
 
 const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];
 

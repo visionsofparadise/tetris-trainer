@@ -5,8 +5,8 @@ import { layoutFor, type Size } from "../../utils/gameLayout";
 import { drawGame } from "./utils/drawGame";
 import { overlayLabels } from "./utils/overlayLabels";
 import type { GameDisplay } from "./PlayArea";
-import type { BoardMark } from "../../models/BoardMark";
-import type { BoardOverlay } from "../../models/BoardOverlay";
+import type { BoardMark } from "./PlayArea";
+import type { BoardOverlay } from "./PlayArea";
 import type { Game } from "@tetris-trainer/game";
 import type { Graphics, Ticker } from "pixi.js";
 

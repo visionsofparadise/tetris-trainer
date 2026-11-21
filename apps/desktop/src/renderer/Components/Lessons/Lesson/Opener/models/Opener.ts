@@ -1,4 +1,4 @@
-import type { BoardSlide } from "../../models/BoardSlide";
+import type { BoardSlide } from "../../Slide";
 import type { Piece, Placement, ScriptStep } from "@tetris-trainer/game";
 
 interface Tuck {

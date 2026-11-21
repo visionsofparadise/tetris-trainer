@@ -1,8 +1,8 @@
 import { placementCells } from "@tetris-trainer/game";
 import { mistakeCard, mistakeCardMarks } from "../../utils/mistakeCard";
 import type { PracticeMistake, PracticeMistakeKind } from "./practiceSession";
-import type { BoardMark } from "../../../../../models/BoardMark";
-import type { BoardNote, NoteTarget } from "../../../../../models/BoardNote";
+import type { BoardMark } from "../../../../Board/PlayArea";
+import type { BoardNote, NoteTarget } from "../../BoardNotes";
 
 const MISTAKE_TITLES: Record<PracticeMistakeKind, string> = {
 	placement: "Placement",

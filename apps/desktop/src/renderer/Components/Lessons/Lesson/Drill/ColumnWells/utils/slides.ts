@@ -10,8 +10,8 @@ import {
 } from "@tetris-trainer/game";
 import { fourCount, wellTint } from "./overlays";
 import { NINE_ZERO_WELL, SIX_THREE_WELL, wellStage } from "./stages";
-import type { BoardOverlay } from "../../../../../../models/BoardOverlay";
-import type { BoardSlide } from "../../../models/BoardSlide";
+import type { BoardOverlay } from "../../../../../Board/PlayArea";
+import type { BoardSlide } from "../../../Slide";
 
 type PlacementRow = readonly [Piece, Orientation, number, number];
 

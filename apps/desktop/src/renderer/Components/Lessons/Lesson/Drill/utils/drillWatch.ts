@@ -2,8 +2,8 @@ import { simBoardOf, type Game } from "@tetris-trainer/game";
 import { ignore } from "opshot";
 import { pausedGame } from "./pausedGame";
 import { searchStateOf } from "./searchStateOf";
-import type { BoardMark } from "../../../../../models/BoardMark";
-import type { BoardOverlay } from "../../../../../models/BoardOverlay";
+import type { BoardMark } from "../../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../../Board/PlayArea";
 import type { Drill, JudgeContext } from "../models/Drill";
 
 const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];

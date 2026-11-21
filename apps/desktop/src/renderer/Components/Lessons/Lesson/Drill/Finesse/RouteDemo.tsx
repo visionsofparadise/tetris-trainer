@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
-import { PlayArea } from "../../../../Board/PlayArea";
-import { loadDemo, type Demo } from "./utils/loadDemo";
+import { PlayArea, type BoardMark } from "../../../../Board/PlayArea";
+import { loadDemo } from "./utils/loadDemo";
 import type { PauseControl } from "../../../../../hooks/usePause";
 import type { AppContext } from "../../../../../models/AppContext";
-import type { Game } from "@tetris-trainer/game";
+import type { Game, GameSetup, ScriptStep } from "@tetris-trainer/game";
 import type { ReactNode } from "react";
 
 const READ_MS = 1400;
+
+export interface Demo {
+	readonly setup: GameSetup;
+	readonly steps: ReadonlyArray<ScriptStep>;
+	readonly marks: ReadonlyArray<BoardMark>;
+}
 
 interface Shown {
 	readonly round: number;

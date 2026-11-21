@@ -21,8 +21,8 @@ import {
 } from "../../../utils/blockStyle";
 import { rowTop, SPAWN_ROWS, type Layout } from "../../../utils/gameLayout";
 import { overlayLabels } from "./overlayLabels";
-import type { BoardMark } from "../../../models/BoardMark";
-import type { BoardOverlay } from "../../../models/BoardOverlay";
+import type { BoardMark } from "../PlayArea";
+import type { BoardOverlay } from "../PlayArea";
 import type { GameDisplay } from "../PlayArea";
 import type { Graphics } from "pixi.js";
 

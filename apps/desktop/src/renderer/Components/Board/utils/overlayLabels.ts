@@ -1,7 +1,7 @@
 import { BOARD_COLUMNS, type Block } from "@tetris-trainer/game";
 import { rowTop, type Layout } from "../../../utils/gameLayout";
-import type { BoardOverlay } from "../../../models/BoardOverlay";
 import type { Tone } from "../../../models/Tone";
+import type { BoardOverlay } from "../PlayArea";
 
 const FONT_RATIO = 0.36;
 const MIN_FONT = 9;

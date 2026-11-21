@@ -5,7 +5,7 @@ import { LearnDemo } from "./LearnDemo";
 import type { Opener } from "./models/Opener";
 import type { PauseControl } from "../../../../hooks/usePause";
 import type { LessonScreenProps } from "../../../../models/Lesson";
-import type { BoardSlide } from "../models/BoardSlide";
+import type { BoardSlide } from "../Slide";
 
 interface OpenerLearnProps extends LessonScreenProps {
 	readonly opener: Opener;

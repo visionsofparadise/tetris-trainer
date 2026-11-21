@@ -1,5 +1,5 @@
 import { DEMO_HANDLING, Game } from "@tetris-trainer/game";
-import type { BoardSlide } from "../models/BoardSlide";
+import type { BoardSlide } from "../Slide";
 
 export const loadSlide = ({ board, queue }: BoardSlide): Game => {
 	const game = new Game(DEMO_HANDLING);

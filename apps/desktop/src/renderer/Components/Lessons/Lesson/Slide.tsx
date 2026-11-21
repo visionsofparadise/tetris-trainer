@@ -1,10 +1,27 @@
 import { useMemo } from "react";
-import { BoardNotes } from "../../Board/BoardNotes";
-import { PlayArea } from "../../Board/PlayArea";
+import { PlayArea, type BoardOverlay } from "../../Board/PlayArea";
+import { BoardNotes, type NoteAnchor } from "./BoardNotes";
 import { loadSlide } from "./utils/loadSlide";
 import { slideMarks, slideNotes } from "./utils/slideNotes";
-import type { BoardSlide } from "./models/BoardSlide";
 import type { AppContext } from "../../../models/AppContext";
+import type { Block, BoardItem, Piece, Placement } from "@tetris-trainer/game";
+
+type NoteAim = Placement | NoteAnchor | ReadonlyArray<Block>;
+
+interface SlideNote {
+	readonly text: string;
+	readonly aims: ReadonlyArray<NoteAim>;
+}
+
+export interface BoardSlide {
+	readonly title: string;
+	readonly notes: ReadonlyArray<SlideNote>;
+	readonly board: ReadonlyArray<BoardItem>;
+	readonly marks: ReadonlyArray<Placement>;
+	readonly queue?: ReadonlyArray<Piece>;
+	readonly overlays?: ReadonlyArray<BoardOverlay>;
+	readonly isLive?: boolean;
+}
 
 interface SlideProps {
 	readonly slide: BoardSlide;

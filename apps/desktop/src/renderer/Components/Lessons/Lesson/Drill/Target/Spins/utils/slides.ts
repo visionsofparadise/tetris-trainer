@@ -1,6 +1,6 @@
 import { Mino, placementCells, type Block, type Placement } from "@tetris-trainer/game";
-import type { BoardOverlay } from "../../../../../../../models/BoardOverlay";
-import type { BoardSlide } from "../../../../models/BoardSlide";
+import type { BoardOverlay } from "../../../../../../Board/PlayArea";
+import type { BoardSlide } from "../../../../Slide";
 
 export const Z_BOARD = [".....XX...", "XXX..XXX.X", "XXX..XXXXX", "XXXX..XXXX"];
 

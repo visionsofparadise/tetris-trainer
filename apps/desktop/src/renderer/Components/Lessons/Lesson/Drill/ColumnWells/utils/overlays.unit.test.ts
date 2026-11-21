@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fourCount, wellOverlays } from "./overlays";
 import { isOverCeiling } from "./rules";
 import { wellStage } from "./stages";
-import type { BoardOverlay } from "../../../../../../models/BoardOverlay";
+import type { BoardOverlay } from "../../../../../Board/PlayArea";
 
 const boardOf = (rows: ReadonlyArray<string>): SimBoard =>
 	simBoardOf([...rows].reverse().map((row) => [...row].map((cell) => (cell === "#" ? Mino.GARBAGE : null))));

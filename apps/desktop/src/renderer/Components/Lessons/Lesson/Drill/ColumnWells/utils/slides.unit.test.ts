@@ -10,7 +10,7 @@ import {
 } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
 import { WELLS_SLIDES } from "./slides";
-import type { BoardSlide } from "../../../models/BoardSlide";
+import type { BoardSlide } from "../../../Slide";
 
 const OPEN_RULES = {
 	allow180: true,

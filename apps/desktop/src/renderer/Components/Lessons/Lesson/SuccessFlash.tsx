@@ -1,4 +1,4 @@
-import { CheckIcon } from "../UI/Icons";
+import { CheckIcon } from "../../UI/Icons";
 
 export function SuccessFlash() {
 	return (

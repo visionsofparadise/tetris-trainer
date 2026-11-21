@@ -10,9 +10,8 @@ import { NextColumn } from "./NextColumn";
 import { PausedCard } from "./PausedCard";
 import type { PauseControl } from "../../hooks/usePause";
 import type { AppContext } from "../../models/AppContext";
-import type { BoardMark } from "../../models/BoardMark";
-import type { BoardOverlay } from "../../models/BoardOverlay";
-import type { Game, Mino } from "@tetris-trainer/game";
+import type { Tone } from "../../models/Tone";
+import type { Block, Game, Mino } from "@tetris-trainer/game";
 import type { ReactNode } from "react";
 
 const NO_PIECES: ReadonlyArray<Mino> = [];
@@ -20,6 +19,23 @@ const NO_PIECES: ReadonlyArray<Mino> = [];
 export type Control = "user" | "demo" | "none";
 
 export type GameDisplay = "play" | "board";
+
+type MarkTone = "target" | "mistake";
+
+export interface BoardMark {
+	readonly cells: ReadonlyArray<Block>;
+	readonly tone: MarkTone;
+}
+
+export type BoardOverlay =
+	| { readonly kind: "tint"; readonly cells: ReadonlyArray<Block>; readonly tone: Tone }
+	| { readonly kind: "rowLine"; readonly row: number; readonly tone: Tone; readonly label: string }
+	| {
+			readonly kind: "ghost";
+			readonly cells: ReadonlyArray<Block>;
+			readonly tone: Tone;
+			readonly label: string | null;
+	  };
 
 export interface PlayAreaProps {
 	readonly game: Game;

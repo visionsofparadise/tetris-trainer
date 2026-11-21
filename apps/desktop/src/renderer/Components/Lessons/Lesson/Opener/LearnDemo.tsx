@@ -2,17 +2,17 @@ import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useMemo, useState } from "react";
 import { useCue } from "../../../../hooks/useCue";
-import { BoardNotes } from "../../../Board/BoardNotes";
 import { PlayArea } from "../../../Board/PlayArea";
-import { SuccessFlash } from "../../../Board/SuccessFlash";
+import { BoardNotes } from "../BoardNotes";
+import { SuccessFlash } from "../SuccessFlash";
 import { slideNotes } from "../utils/slideNotes";
 import { dealWatch, initialWatch, type WatchSession } from "./utils/watchSession";
 import type { Opener } from "./models/Opener";
 import type { OrderFilter } from "./utils/orders";
 import type { PauseControl } from "../../../../hooks/usePause";
 import type { AppContext } from "../../../../models/AppContext";
-import type { BoardNote } from "../../../../models/BoardNote";
-import type { BoardSlide } from "../models/BoardSlide";
+import type { BoardNote } from "../BoardNotes";
+import type { BoardSlide } from "../Slide";
 
 const DEMO_POOL: OrderFilter = "with-hold";
 

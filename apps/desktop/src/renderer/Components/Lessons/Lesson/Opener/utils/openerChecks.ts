@@ -10,7 +10,7 @@ import { loadSlide } from "../../utils/loadSlide";
 import { loadOrder, planScript } from "./openerScript";
 import { ordersByCategory } from "./orders";
 import { plan, startState } from "./planner";
-import type { BoardSlide } from "../../models/BoardSlide";
+import type { BoardSlide } from "../../Slide";
 import type { Opener } from "../models/Opener";
 
 const INSTANT = { keyWait: 0, decisionWait: 0 };

@@ -14,7 +14,7 @@ import { loadSlide } from "../../../../utils/loadSlide";
 import { moveRules } from "../../utils/families";
 import { hasSoftDrop } from "../../utils/goal";
 import { DROP_SLIDES } from "./slides";
-import type { BoardSlide } from "../../../../models/BoardSlide";
+import type { BoardSlide } from "../../../../Slide";
 
 const boardOf = (slide: BoardSlide): SimBoard => simBoardOf(loadSlide(slide).board);
 

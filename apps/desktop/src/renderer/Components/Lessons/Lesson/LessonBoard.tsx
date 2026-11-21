@@ -1,7 +1,7 @@
-import { BoardNotes } from "../../Board/BoardNotes";
 import { PlayArea, type PlayAreaProps } from "../../Board/PlayArea";
-import { SuccessFlash } from "../../Board/SuccessFlash";
-import type { BoardNote } from "../../../models/BoardNote";
+import { BoardNotes } from "./BoardNotes";
+import { SuccessFlash } from "./SuccessFlash";
+import type { BoardNote } from "./BoardNotes";
 
 interface LessonBoardProps extends PlayAreaProps {
 	readonly clears: number;

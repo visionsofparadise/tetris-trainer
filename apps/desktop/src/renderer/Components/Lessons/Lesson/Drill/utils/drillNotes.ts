@@ -1,7 +1,7 @@
 import { placementCells, type TetrioConfig } from "@tetris-trainer/game";
 import { stepLabel } from "../../../../../utils/keyLabel";
 import { mistakeCard, misplaced } from "../../utils/mistakeCard";
-import type { BoardNote, KeyRow } from "../../../../../models/BoardNote";
+import type { BoardNote, KeyRow } from "../../BoardNotes";
 import type { DrillMistake, KeyComparison } from "../models/Drill";
 
 const keyRows = ({ yours, minimal }: KeyComparison, config: TetrioConfig): ReadonlyArray<KeyRow> => [

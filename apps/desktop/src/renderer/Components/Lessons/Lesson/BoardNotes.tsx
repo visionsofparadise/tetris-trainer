@@ -1,11 +1,32 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { cn } from "../../utils/cn";
-import { TONE_TEXT } from "../../utils/toneClasses";
-import { PieceText } from "../Pieces/PieceText";
-import { KeyCap } from "./KeyCap";
+import { cn } from "../../../utils/cn";
+import { TONE_TEXT } from "../../../utils/toneClasses";
+import { PieceText } from "../../Pieces/PieceText";
+import { KeyCap } from "../../UI/KeyCap";
 import { cellsPoint, leaderTo, type Leader, type Point, type Rect } from "./utils/noteGeometry";
-import type { BoardNote, NoteTarget } from "../../models/BoardNote";
-import type { Tone } from "../../models/Tone";
+import type { Tone } from "../../../models/Tone";
+import type { Block } from "@tetris-trainer/game";
+
+export type NoteAnchor = "hold" | "next";
+
+export interface NoteTarget {
+	readonly at: ReadonlyArray<Block> | NoteAnchor;
+	readonly tone: Tone;
+}
+
+export interface KeyRow {
+	readonly label: string;
+	readonly tone: Tone;
+	readonly keys: ReadonlyArray<string>;
+}
+
+export interface BoardNote {
+	readonly title?: string;
+	readonly text?: string;
+	readonly keys?: ReadonlyArray<KeyRow>;
+	readonly tone: Tone;
+	readonly targets: ReadonlyArray<NoteTarget>;
+}
 
 const TONE_BORDER: Record<Tone, string> = {
 	lime: "border-lime",

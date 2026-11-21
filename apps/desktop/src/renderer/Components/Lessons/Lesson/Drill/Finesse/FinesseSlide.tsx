@@ -1,6 +1,6 @@
 import { finesseRoutes } from "@tetris-trainer/game";
 import { useMemo } from "react";
-import { BoardNotes } from "../../../../Board/BoardNotes";
+import { BoardNotes } from "../../BoardNotes";
 import { playerOf } from "../utils/player";
 import { RouteDemo } from "./RouteDemo";
 import { routeScript } from "./utils/routeScript";
@@ -8,7 +8,7 @@ import { slideNotes, type FinesseSlide as Slide } from "./utils/slides";
 import { pieceSetup, targetMarks } from "./utils/targets";
 import type { PauseControl } from "../../../../../hooks/usePause";
 import type { AppContext } from "../../../../../models/AppContext";
-import type { BoardNote } from "../../../../../models/BoardNote";
+import type { BoardNote } from "../../BoardNotes";
 
 interface FinesseSlideProps {
 	readonly slide: Slide;

@@ -1,6 +1,6 @@
-import type { BoardMark } from "../../../../../models/BoardMark";
-import type { BoardOverlay } from "../../../../../models/BoardOverlay";
 import type { SearchClient } from "../../../../../models/SearchClient";
+import type { BoardMark } from "../../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../../Board/PlayArea";
 import type {
 	Block,
 	Game,

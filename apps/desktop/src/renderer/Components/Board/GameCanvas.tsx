@@ -4,8 +4,8 @@ import "pixi.js/unsafe-eval";
 import { useEffect, useRef, useState } from "react";
 import { GameGraphics } from "./GameGraphics";
 import type { GameDisplay } from "./PlayArea";
-import type { BoardMark } from "../../models/BoardMark";
-import type { BoardOverlay } from "../../models/BoardOverlay";
+import type { BoardMark } from "./PlayArea";
+import type { BoardOverlay } from "./PlayArea";
 import type { Game } from "@tetris-trainer/game";
 
 extend({ Graphics, Text });

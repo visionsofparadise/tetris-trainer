@@ -12,8 +12,8 @@ import { targetRound, type FamilyId, type TargetRound } from "./families";
 import { goalName, hasSoftDrop, passingMoves } from "./goal";
 import { callOf, judgeLanding, playerMoves } from "./judge";
 import { nextSeed, seeded } from "./random";
-import type { BoardMark } from "../../../../../../models/BoardMark";
-import type { BoardOverlay } from "../../../../../../models/BoardOverlay";
+import type { BoardMark } from "../../../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../../../Board/PlayArea";
 import type { Drill, DrillStage, DrillWords, Player } from "../../models/Drill";
 
 export interface TargetStage extends DrillStage {
