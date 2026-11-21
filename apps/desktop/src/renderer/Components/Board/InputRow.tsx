@@ -1,6 +1,6 @@
 import { cn } from "../../utils/cn";
 import { keyLabel } from "../../utils/keyLabel";
-import { KeyCap } from "../UI/KeyCap";
+import { KeyCap } from "./KeyCap";
 import type { Control } from "../../models/Control";
 import type { GameKey, TetrioConfig } from "@tetris-trainer/game";
 

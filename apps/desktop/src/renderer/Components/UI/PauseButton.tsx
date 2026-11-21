@@ -1,4 +1,4 @@
-import { PauseIcon, PlayIcon } from "../UI/Icons";
+import { PauseIcon, PlayIcon } from "./Icons";
 import type { PauseControl } from "../../models/PauseControl";
 
 interface PauseButtonProps {

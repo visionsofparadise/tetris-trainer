@@ -1,6 +1,6 @@
 import { Mino, type Orientation, type Piece, type PieceTarget, type ScriptStep } from "@tetris-trainer/game";
 import type { RouteRule } from "./targets";
-import type { DeckSlide } from "../../Components/Lesson/SlideDeck";
+import type { DeckSlide } from "../../Components/Lessons/Lesson/SlideDeck";
 
 interface SlideDemo {
 	readonly target: PieceTarget;

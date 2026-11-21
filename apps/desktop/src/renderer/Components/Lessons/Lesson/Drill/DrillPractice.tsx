@@ -1,10 +1,10 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useContinueKey } from "../../hooks/useContinueKey";
-import { useCue } from "../../hooks/useCue";
-import { useGameKeyboard } from "../../hooks/useGameKeyboard";
-import { PAUSE_HINT, usePause } from "../../hooks/usePause";
+import { useContinueKey } from "../../../../hooks/useContinueKey";
+import { useCue } from "../../../../hooks/useCue";
+import { useGameKeyboard } from "../../../../hooks/useGameKeyboard";
+import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
 import {
 	canResume,
 	continueDrill,
@@ -14,25 +14,25 @@ import {
 	setStage,
 	stopDrill,
 	type DrillSession,
-} from "../../lessons/drill/drillSession";
-import { playerOf } from "../../lessons/drill/player";
-import { drillMarks, drillNotes } from "../../utils/drillNotes";
-import { keyLabel } from "../../utils/keyLabel";
-import { retryHints } from "../../utils/retryHints";
-import { BoardNotes } from "../Board/BoardNotes";
-import { PlayArea } from "../Board/PlayArea";
-import { SuccessFlash } from "../Board/SuccessFlash";
-import { LessonShell } from "../Lesson/LessonShell";
-import { PieceText } from "../Pieces/PieceText";
-import { IconButton, PrimaryIconButton } from "../UI/IconButton";
-import { ArrowIcon, CheckIcon, PreviousIcon, ReplayIcon } from "../UI/Icons";
-import { LabelRow } from "../UI/LabelRow";
-import { Segmented, type SegmentedOption } from "../UI/Segmented";
-import type { Drill, DrillStage, JudgeContext } from "../../lessons/drill/Drill";
-import type { AppContext } from "../../models/AppContext";
-import type { BoardOverlay } from "../../models/BoardOverlay";
-import type { Lesson, LessonScreenProps } from "../../models/Lesson";
-import type { View } from "../../models/View";
+} from "../../../../lessons/drill/drillSession";
+import { playerOf } from "../../../../lessons/drill/player";
+import { drillMarks, drillNotes } from "../../../../utils/drillNotes";
+import { keyLabel } from "../../../../utils/keyLabel";
+import { retryHints } from "../../../../utils/retryHints";
+import { BoardNotes } from "../../../Board/BoardNotes";
+import { PlayArea } from "../../../Board/PlayArea";
+import { SuccessFlash } from "../../../Board/SuccessFlash";
+import { PieceText } from "../../../Pieces/PieceText";
+import { IconButton, PrimaryIconButton } from "../../../UI/IconButton";
+import { ArrowIcon, CheckIcon, PreviousIcon, ReplayIcon } from "../../../UI/Icons";
+import { LabelRow } from "../../../UI/LabelRow";
+import { LessonShell } from "../LessonShell";
+import { Segmented, type SegmentedOption } from "../Segmented";
+import type { Drill, DrillStage, JudgeContext } from "../../../../lessons/drill/Drill";
+import type { AppContext } from "../../../../models/AppContext";
+import type { BoardOverlay } from "../../../../models/BoardOverlay";
+import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
+import type { View } from "../../../../models/View";
 
 const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];
 

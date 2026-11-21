@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { loadDemo, type Demo } from "../../utils/loadDemo";
-import { PlayArea } from "../Board/PlayArea";
-import type { AppContext } from "../../models/AppContext";
-import type { PauseControl } from "../../models/PauseControl";
+import { loadDemo, type Demo } from "../../../../../utils/loadDemo";
+import { PlayArea } from "../../../../Board/PlayArea";
+import type { AppContext } from "../../../../../models/AppContext";
+import type { PauseControl } from "../../../../../models/PauseControl";
 import type { Game } from "@tetris-trainer/game";
 import type { ReactNode } from "react";
 

@@ -1,8 +1,8 @@
-import { lessonView } from "../../utils/lessonViews";
-import { BackIcon } from "../UI/Icons";
-import { SidePanel } from "../UI/SidePanel";
-import type { Lesson } from "../../models/Lesson";
-import type { View } from "../../models/View";
+import { lessonView } from "../../../utils/lessonViews";
+import { BackIcon } from "../../UI/Icons";
+import { SidePanel } from "../../UI/SidePanel";
+import type { Lesson } from "../../../models/Lesson";
+import type { View } from "../../../models/View";
 import type { ReactNode } from "react";
 
 interface LessonPanelProps {

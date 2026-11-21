@@ -1,4 +1,4 @@
-import { PieceGlyph } from "./PieceGlyph";
+import { PieceGlyph } from "../../../Pieces/PieceGlyph";
 import type { Piece } from "@tetris-trainer/game";
 
 interface OrderGlyphsProps {

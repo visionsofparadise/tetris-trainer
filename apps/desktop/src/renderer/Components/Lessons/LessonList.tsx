@@ -1,7 +1,7 @@
 import { lessonStart } from "../../utils/lessonViews";
 import { LabelRow } from "../UI/LabelRow";
-import { ListRowButton } from "../UI/ListRow";
 import { SidePanel } from "../UI/SidePanel";
+import { ListRowButton } from "./ListRow";
 import type { AppContext } from "../../models/AppContext";
 import type { View } from "../../models/View";
 

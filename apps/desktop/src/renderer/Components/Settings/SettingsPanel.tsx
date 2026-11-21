@@ -3,9 +3,9 @@ import { scope } from "opshot/react";
 import { useState, type ChangeEvent } from "react";
 import { handlingLines } from "../../utils/formatHandling";
 import { keyLabel } from "../../utils/keyLabel";
-import { StatRow } from "../Board/StatRow";
 import { LabelRow } from "../UI/LabelRow";
 import { SidePanel } from "../UI/SidePanel";
+import { StatRow } from "../UI/StatRow";
 import type { AppContext } from "../../models/AppContext";
 
 const ACTION_LABELS: ReadonlyArray<readonly [Action, string]> = [

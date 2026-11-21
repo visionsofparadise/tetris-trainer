@@ -1,7 +1,7 @@
 import { createElement } from "react";
-import { OpenerLearn } from "../../Components/Opener/OpenerLearn";
-import { OpenerPractice } from "../../Components/Opener/OpenerPractice";
-import { OpenerWatch } from "../../Components/Opener/OpenerWatch";
+import { OpenerLearn } from "../../Components/Lessons/Lesson/Opener/OpenerLearn";
+import { OpenerPractice } from "../../Components/Lessons/Lesson/Opener/OpenerPractice";
+import { OpenerWatch } from "../../Components/Lessons/Lesson/Opener/OpenerWatch";
 import type { Opener } from "./Opener";
 import type { Lesson } from "../../models/Lesson";
 

@@ -1,5 +1,5 @@
-import { formatSpeed } from "../../utils/formatSpeed";
-import { StepSlider } from "../UI/StepSlider";
+import { formatSpeed } from "../../../utils/formatSpeed";
+import { StepSlider } from "./StepSlider";
 
 interface SpeedSliderProps {
 	readonly steps: ReadonlyArray<number>;

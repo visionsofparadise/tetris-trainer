@@ -1,7 +1,7 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useCallback, useEffect, useState } from "react";
-import { PAUSE_HINT, usePause } from "../../hooks/usePause";
+import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
 import {
 	createDrillWatch,
 	dealDrillWatch,
@@ -9,21 +9,19 @@ import {
 	stopDrillWatch,
 	type DealWatch,
 	type DrillWatchSession,
-} from "../../lessons/drill/drillWatch";
-import { playerOf } from "../../lessons/drill/player";
-import { PlayArea } from "../Board/PlayArea";
-import { SuccessFlash } from "../Board/SuccessFlash";
-import { LessonShell } from "../Lesson/LessonShell";
-import { SpeedSlider } from "../Lesson/SpeedSlider";
-import { PieceText } from "../Pieces/PieceText";
-import { IconButton } from "../UI/IconButton";
-import { ArrowIcon } from "../UI/Icons";
-import { LabelRow } from "../UI/LabelRow";
-import { ListRow } from "../UI/ListRow";
-import type { DrillWords } from "../../lessons/drill/Drill";
-import type { AppContext } from "../../models/AppContext";
-import type { Lesson, LessonScreenProps } from "../../models/Lesson";
-import type { View } from "../../models/View";
+} from "../../../../lessons/drill/drillWatch";
+import { playerOf } from "../../../../lessons/drill/player";
+import { PlayArea } from "../../../Board/PlayArea";
+import { SuccessFlash } from "../../../Board/SuccessFlash";
+import { LabelRow } from "../../../UI/LabelRow";
+import { LessonShell } from "../LessonShell";
+import { NarrationList } from "../NarrationList";
+import { NextButton } from "../NextButton";
+import { SpeedSlider } from "../SpeedSlider";
+import type { DrillWords } from "../../../../lessons/drill/Drill";
+import type { AppContext } from "../../../../models/AppContext";
+import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
+import type { View } from "../../../../models/View";
 
 const SPEED_STEPS: ReadonlyArray<number> = [0.5, 0.75, 1];
 
@@ -69,14 +67,8 @@ const WatchView = scope<WatchViewProps>(
 					<>
 						<SpeedSlider steps={SPEED_STEPS} value={session.speed} onChange={onSpeed} />
 						<LabelRow label={words.why} />
-						<ol className="-mt-2 -mr-2 flex min-h-28 flex-1 flex-col gap-3 overflow-y-auto pr-2">
-							{narration.map((line, index) => (
-								<ListRow key={index} number={index + 1} detail={<PieceText text={line} />} />
-							))}
-						</ol>
-						<IconButton label={words.next} className="shrink-0 self-end" onClick={onDeal}>
-							<ArrowIcon size={22} />
-						</IconButton>
+						<NarrationList lines={narration} className="-mt-2" />
+						<NextButton label={words.next} onClick={onDeal} />
 					</>
 				}
 			>

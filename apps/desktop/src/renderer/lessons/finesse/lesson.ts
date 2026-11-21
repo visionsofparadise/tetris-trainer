@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { FinesseSlide } from "../../Components/Finesse/FinesseSlide";
+import { FinesseSlide } from "../../Components/Lessons/Lesson/Drill/Finesse/FinesseSlide";
 import { drillLesson } from "../drill/drillLesson";
 import { FINESSE_DRILL } from "./finesseDrill";
 import { FINESSE_SLIDES } from "./slides";

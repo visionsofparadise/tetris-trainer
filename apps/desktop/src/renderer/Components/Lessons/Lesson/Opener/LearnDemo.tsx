@@ -1,16 +1,16 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useState } from "react";
-import { useCue } from "../../hooks/useCue";
-import { dealWatch, initialWatch, type WatchSession } from "../../lessons/opener/watchSession";
-import { BoardNotes } from "../Board/BoardNotes";
-import { PlayArea } from "../Board/PlayArea";
-import { SuccessFlash } from "../Board/SuccessFlash";
-import type { Opener } from "../../lessons/opener/Opener";
-import type { OrderFilter } from "../../lessons/opener/orders";
-import type { AppContext } from "../../models/AppContext";
-import type { BoardNote } from "../../models/BoardNote";
-import type { PauseControl } from "../../models/PauseControl";
+import { useCue } from "../../../../hooks/useCue";
+import { dealWatch, initialWatch, type WatchSession } from "../../../../lessons/opener/watchSession";
+import { BoardNotes } from "../../../Board/BoardNotes";
+import { PlayArea } from "../../../Board/PlayArea";
+import { SuccessFlash } from "../../../Board/SuccessFlash";
+import type { Opener } from "../../../../lessons/opener/Opener";
+import type { OrderFilter } from "../../../../lessons/opener/orders";
+import type { AppContext } from "../../../../models/AppContext";
+import type { BoardNote } from "../../../../models/BoardNote";
+import type { PauseControl } from "../../../../models/PauseControl";
 
 const DEMO_POOL: OrderFilter = "with-hold";
 

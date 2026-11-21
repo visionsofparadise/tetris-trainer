@@ -1,12 +1,12 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useCallback, useMemo, useState } from "react";
-import { useContinueKey } from "../../hooks/useContinueKey";
-import { useCue } from "../../hooks/useCue";
-import { useGameKeyboard } from "../../hooks/useGameKeyboard";
-import { useKeyPress } from "../../hooks/useKeyPress";
-import { PAUSE_HINT, usePause } from "../../hooks/usePause";
-import { pieceCount, placedCount, plan } from "../../lessons/opener/planner";
+import { useContinueKey } from "../../../../hooks/useContinueKey";
+import { useCue } from "../../../../hooks/useCue";
+import { useGameKeyboard } from "../../../../hooks/useGameKeyboard";
+import { useKeyPress } from "../../../../hooks/useKeyPress";
+import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
+import { pieceCount, placedCount, plan } from "../../../../lessons/opener/planner";
 import {
 	dealPractice,
 	declareImpossible,
@@ -15,26 +15,26 @@ import {
 	retryMistake,
 	setPracticeFilter,
 	type PracticeSession,
-} from "../../lessons/opener/practiceSession";
-import { decisionMarks, NO_MARKS } from "../../utils/decisionMarks";
-import { keyLabel } from "../../utils/keyLabel";
-import { mistakeMarks, mistakeNotes } from "../../utils/mistakeNotes";
-import { ORDER_OPTIONS } from "../../utils/orderOptions";
-import { retryHints } from "../../utils/retryHints";
-import { BoardNotes } from "../Board/BoardNotes";
-import { PlayArea } from "../Board/PlayArea";
-import { SuccessFlash } from "../Board/SuccessFlash";
-import { LessonShell } from "../Lesson/LessonShell";
-import { IconButton, PrimaryIconButton } from "../UI/IconButton";
-import { ArrowIcon, CrossIcon, PreviousIcon, ReplayIcon } from "../UI/Icons";
-import { LabelRow } from "../UI/LabelRow";
-import { ProgressSegments } from "../UI/ProgressSegments";
-import { Segmented, type SegmentedOption } from "../UI/Segmented";
-import type { Opener } from "../../lessons/opener/Opener";
-import type { OrderFilter } from "../../lessons/opener/orders";
-import type { AppContext } from "../../models/AppContext";
-import type { Lesson, LessonScreenProps } from "../../models/Lesson";
-import type { View } from "../../models/View";
+} from "../../../../lessons/opener/practiceSession";
+import { decisionMarks, NO_MARKS } from "../../../../utils/decisionMarks";
+import { keyLabel } from "../../../../utils/keyLabel";
+import { mistakeMarks, mistakeNotes } from "../../../../utils/mistakeNotes";
+import { ORDER_OPTIONS } from "../../../../utils/orderOptions";
+import { retryHints } from "../../../../utils/retryHints";
+import { BoardNotes } from "../../../Board/BoardNotes";
+import { PlayArea } from "../../../Board/PlayArea";
+import { SuccessFlash } from "../../../Board/SuccessFlash";
+import { IconButton, PrimaryIconButton } from "../../../UI/IconButton";
+import { ArrowIcon, CrossIcon, PreviousIcon, ReplayIcon } from "../../../UI/Icons";
+import { LabelRow } from "../../../UI/LabelRow";
+import { LessonShell } from "../LessonShell";
+import { Segmented, type SegmentedOption } from "../Segmented";
+import { ProgressSegments } from "./ProgressSegments";
+import type { Opener } from "../../../../lessons/opener/Opener";
+import type { OrderFilter } from "../../../../lessons/opener/orders";
+import type { AppContext } from "../../../../models/AppContext";
+import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
+import type { View } from "../../../../models/View";
 
 const IMPOSSIBLE_CODE = "Backspace";
 

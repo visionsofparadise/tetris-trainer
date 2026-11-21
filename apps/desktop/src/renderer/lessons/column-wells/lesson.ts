@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { BoardSlide } from "../../Components/Drill/BoardSlide";
+import { BoardSlide } from "../../Components/Lessons/Lesson/Drill/BoardSlide";
 import { drillLesson } from "../drill/drillLesson";
 import { withDevBoard } from "./devBoards";
 import { WELLS_SLIDES } from "./slides";

@@ -1,33 +1,31 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
-import { useCallback, useEffect, useState } from "react";
-import { useCue } from "../../hooks/useCue";
-import { PAUSE_HINT, usePause } from "../../hooks/usePause";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCue } from "../../../../hooks/useCue";
+import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
 import {
 	dealWatch,
 	initialWatch,
 	setWatchFilter,
 	setWatchSpeed,
 	type WatchSession,
-} from "../../lessons/opener/watchSession";
-import { decisionMarks } from "../../utils/decisionMarks";
-import { CATEGORY_SHORT_LABELS, ORDER_OPTIONS } from "../../utils/orderOptions";
-import { PlayArea } from "../Board/PlayArea";
-import { SuccessFlash } from "../Board/SuccessFlash";
-import { LessonShell } from "../Lesson/LessonShell";
-import { SpeedSlider } from "../Lesson/SpeedSlider";
-import { OrderGlyphs } from "../Pieces/OrderGlyphs";
-import { PieceText } from "../Pieces/PieceText";
-import { BannerCard } from "../UI/BannerCard";
-import { IconButton } from "../UI/IconButton";
-import { ArrowIcon } from "../UI/Icons";
-import { LabelRow } from "../UI/LabelRow";
-import { ListRow } from "../UI/ListRow";
-import { Segmented } from "../UI/Segmented";
-import type { Opener } from "../../lessons/opener/Opener";
-import type { AppContext } from "../../models/AppContext";
-import type { Lesson, LessonScreenProps } from "../../models/Lesson";
-import type { View } from "../../models/View";
+} from "../../../../lessons/opener/watchSession";
+import { decisionMarks } from "../../../../utils/decisionMarks";
+import { CATEGORY_SHORT_LABELS, ORDER_OPTIONS } from "../../../../utils/orderOptions";
+import { PlayArea } from "../../../Board/PlayArea";
+import { SuccessFlash } from "../../../Board/SuccessFlash";
+import { LabelRow } from "../../../UI/LabelRow";
+import { LessonShell } from "../LessonShell";
+import { NarrationList } from "../NarrationList";
+import { NextButton } from "../NextButton";
+import { Segmented } from "../Segmented";
+import { SpeedSlider } from "../SpeedSlider";
+import { BannerCard } from "./BannerCard";
+import { OrderGlyphs } from "./OrderGlyphs";
+import type { Opener } from "../../../../lessons/opener/Opener";
+import type { AppContext } from "../../../../models/AppContext";
+import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
+import type { View } from "../../../../models/View";
 
 const SPEED_STEPS: ReadonlyArray<number> = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
 
@@ -62,6 +60,7 @@ const WatchView = scope<WatchViewProps>(({ session, onDeal, onFilter, onSpeed, l
 
 	const pause = usePause(context);
 	const marks = decisionMarks(current);
+	const reasons = useMemo(() => decisions.map((decision) => decision.reason), [decisions]);
 
 	return (
 		<LessonShell
@@ -82,27 +81,8 @@ const WatchView = scope<WatchViewProps>(({ session, onDeal, onFilter, onSpeed, l
 						detail={<OrderGlyphs order={session.order} />}
 						tone={category === "impossible" ? "pink" : "lime"}
 					/>
-					<ol className="-mr-2 flex min-h-28 flex-1 flex-col gap-3 overflow-y-auto pr-2">
-						{decisions.map((decision, decisionIndex) => (
-							<ListRow
-								key={`${decisionIndex}-${decision.reason}`}
-								number={decisionIndex + 1}
-								detail={<PieceText text={decision.reason} />}
-								isCurrent={decisionIndex === index}
-								className={decisionIndex > index ? "opacity-70" : undefined}
-								status={
-									decisionIndex < index
-										? { text: "■", tone: "lime" }
-										: decisionIndex === index
-											? { text: "▶", tone: "lime" }
-											: { text: "□", tone: "muted" }
-								}
-							/>
-						))}
-					</ol>
-					<IconButton label="New order" className="shrink-0 self-end" onClick={onDeal}>
-						<ArrowIcon size={22} />
-					</IconButton>
+					<NarrationList lines={reasons} current={index} />
+					<NextButton label="New order" onClick={onDeal} />
 				</>
 			}
 		>

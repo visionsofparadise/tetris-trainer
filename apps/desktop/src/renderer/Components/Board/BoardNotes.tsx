@@ -3,7 +3,7 @@ import { cn } from "../../utils/cn";
 import { cellsPoint, leaderTo, type Leader, type Point, type Rect } from "../../utils/noteGeometry";
 import { TONE_TEXT } from "../../utils/toneClasses";
 import { PieceText } from "../Pieces/PieceText";
-import { KeyCap } from "../UI/KeyCap";
+import { KeyCap } from "./KeyCap";
 import type { BoardNote, NoteTarget } from "../../models/BoardNote";
 import type { Tone } from "../../models/Tone";
 

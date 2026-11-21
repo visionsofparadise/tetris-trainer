@@ -1,4 +1,4 @@
-import type { SegmentedOption } from "../Components/UI/Segmented";
+import type { SegmentedOption } from "../Components/Lessons/Lesson/Segmented";
 import type { Category, OrderFilter } from "../lessons/opener/orders";
 
 export const ORDER_OPTIONS: ReadonlyArray<SegmentedOption<OrderFilter>> = [

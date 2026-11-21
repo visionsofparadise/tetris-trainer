@@ -1,9 +1,9 @@
 import { createElement, type ReactNode } from "react";
-import { DrillPractice } from "../../Components/Drill/DrillPractice";
-import { DrillSlides } from "../../Components/Drill/DrillSlides";
-import { DrillWatch } from "../../Components/Drill/DrillWatch";
+import { DrillPractice } from "../../Components/Lessons/Lesson/Drill/DrillPractice";
+import { DrillSlides } from "../../Components/Lessons/Lesson/Drill/DrillSlides";
+import { DrillWatch } from "../../Components/Lessons/Lesson/Drill/DrillWatch";
 import type { Drill, DrillStage } from "./Drill";
-import type { DeckSlide } from "../../Components/Lesson/SlideDeck";
+import type { DeckSlide } from "../../Components/Lessons/Lesson/SlideDeck";
 import type { AppContext } from "../../models/AppContext";
 import type { Lesson, LessonSection } from "../../models/Lesson";
 import type { PauseControl } from "../../models/PauseControl";

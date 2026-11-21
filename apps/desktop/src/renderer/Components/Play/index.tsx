@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
 import { PAUSE_HINT, usePause } from "../../hooks/usePause";
 import { retryHints } from "../../utils/retryHints";
-import { PauseButton } from "../Chrome/PauseButton";
 import { LessonList } from "../Lessons/LessonList";
 import { SettingsPanel } from "../Settings/SettingsPanel";
 import { Shell } from "../Shell";
 import { ReplayIcon } from "../UI/Icons";
+import { PauseButton } from "../UI/PauseButton";
 import { GameSession } from "./GameSession";
 import type { AppContext } from "../../models/AppContext";
 import type { View } from "../../models/View";

@@ -1,7 +1,7 @@
-import { BANNER_TONES } from "../../utils/bannerTone";
+import { BANNER_TONES } from "../../../../utils/bannerTone";
+import { BoardCard } from "../../../UI/BoardCard";
 import { BannerIcon } from "./BannerIcon";
-import { BoardCard } from "./BoardCard";
-import type { Banner } from "../../models/Banner";
+import type { Banner } from "../../../../models/Banner";
 
 interface BannerCardProps {
 	readonly banner: Banner;
