@@ -1,12 +1,12 @@
 import { useApplication, useTick } from "@pixi/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { INK, TONE_COLORS } from "../../utils/blockStyle";
-import { layoutFor, type Size } from "../../utils/gameLayout";
+import { INK, TONE_COLORS } from "../../../utils/blockStyle";
+import { layoutFor, type Size } from "../../../utils/gameLayout";
 import { drawGame } from "./utils/drawGame";
 import { overlayLabels } from "./utils/overlayLabels";
-import type { GameDisplay } from "./PlayArea";
-import type { BoardMark } from "./PlayArea";
-import type { BoardOverlay } from "./PlayArea";
+import type { GameDisplay } from ".";
+import type { BoardMark } from ".";
+import type { BoardOverlay } from ".";
 import type { Game } from "@tetris-trainer/game";
 import type { Graphics, Ticker } from "pixi.js";
 

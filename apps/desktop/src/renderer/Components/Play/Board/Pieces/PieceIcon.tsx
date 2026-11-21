@@ -1,5 +1,5 @@
 import { piecePreview, type Mino } from "@tetris-trainer/game";
-import { blockFace, cssColor, MINO_COLORS, shadeOf, shapeEdges } from "../../utils/blockStyle";
+import { blockFace, cssColor, MINO_COLORS, shadeOf, shapeEdges } from "../../../../utils/blockStyle";
 
 const CELL = 14;
 const EDGE = 1;

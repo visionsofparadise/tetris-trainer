@@ -1,6 +1,6 @@
-import { BoardCard } from "../UI/BoardCard";
 import { PrimaryIconButton } from "../UI/IconButton";
 import { CrossIcon, ReplayIcon } from "../UI/Icons";
+import { BoardCard } from "./Board/BoardCard";
 
 interface GameOverProps {
 	readonly onRestart: () => void;

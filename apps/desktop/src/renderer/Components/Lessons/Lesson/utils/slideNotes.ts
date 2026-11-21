@@ -1,5 +1,5 @@
 import { placementCells } from "@tetris-trainer/game";
-import type { BoardMark } from "../../../Board/PlayArea";
+import type { BoardMark } from "../../../Play/Board";
 import type { BoardNote } from "../BoardNotes";
 import type { BoardSlide } from "../Slide";
 

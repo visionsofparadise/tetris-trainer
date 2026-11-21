@@ -2,7 +2,7 @@ import { Game } from "@tetris-trainer/game";
 import { useCallback, useState } from "react";
 import { useCue } from "../../hooks/useCue";
 import { useGameKeyboard } from "../../hooks/useGameKeyboard";
-import { PlayArea } from "../Board/PlayArea";
+import { Board } from "./Board";
 import { GameOver } from "./GameOver";
 import type { PauseControl } from "../../hooks/usePause";
 import type { AppContext } from "../../models/AppContext";
@@ -23,14 +23,8 @@ export function GameSession({ pause, onRestart, context }: GameSessionProps) {
 	useCue(context.sound, "failure", isOver);
 
 	return (
-		<PlayArea
-			game={game}
-			control={isOver ? "none" : "user"}
-			context={context}
-			pause={pause}
-			onGameOver={handleGameOver}
-		>
+		<Board game={game} control={isOver ? "none" : "user"} context={context} pause={pause} onGameOver={handleGameOver}>
 			{isOver && <GameOver onRestart={onRestart} />}
-		</PlayArea>
+		</Board>
 	);
 }

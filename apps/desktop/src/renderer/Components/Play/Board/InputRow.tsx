@@ -1,7 +1,7 @@
-import { cn } from "../../utils/cn";
-import { keyLabel } from "../../utils/keyLabel";
-import { KeyCap } from "../UI/KeyCap";
-import type { Control } from "./PlayArea";
+import { cn } from "../../../utils/cn";
+import { keyLabel } from "../../../utils/keyLabel";
+import { KeyCap } from "../../UI/KeyCap";
+import type { Control } from ".";
 import type { GameKey, TetrioConfig } from "@tetris-trainer/game";
 
 const INPUT_KEYS: ReadonlyArray<GameKey> = [

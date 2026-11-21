@@ -1,4 +1,4 @@
-import { keyLabel } from "../../utils/keyLabel";
+import { keyLabel } from "../../../utils/keyLabel";
 import { BoardWell } from "./BoardWell";
 import { HoldColumn } from "./HoldColumn";
 import { useGameInput } from "./hooks/useGameInput";
@@ -8,9 +8,9 @@ import { usePlaceSounds } from "./hooks/usePlaceSounds";
 import { InputRow } from "./InputRow";
 import { NextColumn } from "./NextColumn";
 import { PausedCard } from "./PausedCard";
-import type { PauseControl } from "../../hooks/usePause";
-import type { AppContext } from "../../models/AppContext";
-import type { Tone } from "../../models/Tone";
+import type { PauseControl } from "../../../hooks/usePause";
+import type { AppContext } from "../../../models/AppContext";
+import type { Tone } from "../../../models/Tone";
 import type { Block, Game, Mino } from "@tetris-trainer/game";
 import type { ReactNode } from "react";
 
@@ -37,7 +37,7 @@ export type BoardOverlay =
 			readonly label: string | null;
 	  };
 
-export interface PlayAreaProps {
+export interface BoardProps {
 	readonly game: Game;
 	readonly control?: Control;
 	readonly context: AppContext;
@@ -50,7 +50,7 @@ export interface PlayAreaProps {
 	readonly children?: ReactNode;
 }
 
-export function PlayArea({
+export function Board({
 	game,
 	control = "none",
 	context,
@@ -61,7 +61,7 @@ export function PlayArea({
 	showNext = true,
 	onGameOver,
 	children,
-}: PlayAreaProps) {
+}: BoardProps) {
 	const { config } = context.settings;
 	const readout = useGameReadout(game);
 	const clear = useLastClear(game);

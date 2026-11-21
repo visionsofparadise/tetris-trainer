@@ -1,5 +1,5 @@
 import { Mino, placementCells, type Block, type Placement } from "@tetris-trainer/game";
-import type { BoardOverlay } from "../../../../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../../../../Play/Board";
 import type { BoardSlide } from "../../../../Slide";
 
 export const DOUBLE_BOARD = ["XXXX......", "XXX...XXXX", "XXXX.XXXXX"];

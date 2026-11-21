@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../../../utils/cn";
 import { TONE_TEXT } from "../../../utils/toneClasses";
-import { PieceText } from "../../Pieces/PieceText";
+import { PieceText } from "../../Play/Board/Pieces/PieceText";
 import { KeyCap } from "../../UI/KeyCap";
 import { cellsPoint, leaderTo, type Leader, type Point, type Rect } from "./utils/noteGeometry";
 import type { Tone } from "../../../models/Tone";

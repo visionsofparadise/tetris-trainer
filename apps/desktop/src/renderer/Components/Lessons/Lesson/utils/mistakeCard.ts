@@ -1,5 +1,5 @@
 import { cellsKey, placementCells, type Block, type Placement } from "@tetris-trainer/game";
-import type { BoardMark } from "../../../Board/PlayArea";
+import type { BoardMark } from "../../../Play/Board";
 import type { BoardNote, NoteTarget } from "../BoardNotes";
 
 type NoteAt = NoteTarget["at"];

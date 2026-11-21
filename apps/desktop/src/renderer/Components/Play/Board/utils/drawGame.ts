@@ -18,12 +18,12 @@ import {
 	TONE_COLORS,
 	type BlockEdges,
 	type Sides,
-} from "../../../utils/blockStyle";
-import { rowTop, SPAWN_ROWS, type Layout } from "../../../utils/gameLayout";
+} from "../../../../utils/blockStyle";
+import { rowTop, SPAWN_ROWS, type Layout } from "../../../../utils/gameLayout";
 import { overlayLabels } from "./overlayLabels";
-import type { BoardMark } from "../PlayArea";
-import type { BoardOverlay } from "../PlayArea";
-import type { GameDisplay } from "../PlayArea";
+import type { BoardMark } from "..";
+import type { BoardOverlay } from "..";
+import type { GameDisplay } from "..";
 import type { Graphics } from "pixi.js";
 
 const EDGE_RATIO = 1 / 30;

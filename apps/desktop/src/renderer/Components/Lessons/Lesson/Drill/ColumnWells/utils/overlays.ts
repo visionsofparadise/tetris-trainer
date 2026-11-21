@@ -2,7 +2,7 @@ import { rowsReady, VISIBLE_ROWS, type Block, type SimBoard } from "@tetris-trai
 import { wellFloor } from "./boardFacts";
 import { THREE_SIDE } from "./rules";
 import type { WellStage } from "./stages";
-import type { BoardOverlay } from "../../../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../../../Play/Board";
 
 const WINDOW_ROWS = 4;
 

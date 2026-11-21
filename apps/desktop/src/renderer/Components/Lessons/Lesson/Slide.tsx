@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { PlayArea, type BoardOverlay } from "../../Board/PlayArea";
+import { Board, type BoardOverlay } from "../../Play/Board";
 import { BoardNotes, type NoteAnchor } from "./BoardNotes";
 import { loadSlide } from "./utils/loadSlide";
 import { slideMarks, slideNotes } from "./utils/slideNotes";
@@ -34,7 +34,7 @@ export function Slide({ slide, context }: SlideProps) {
 	const marks = useMemo(() => slideMarks(slide), [slide]);
 
 	return (
-		<PlayArea
+		<Board
 			game={game}
 			context={context}
 			marks={marks}
@@ -42,6 +42,6 @@ export function Slide({ slide, context }: SlideProps) {
 			display={slide.queue ? "play" : "board"}
 		>
 			<BoardNotes key={slide.title} notes={notes} />
-		</PlayArea>
+		</Board>
 	);
 }

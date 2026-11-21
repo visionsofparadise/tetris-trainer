@@ -1,5 +1,5 @@
 import { cn } from "../../../utils/cn";
-import { PieceText } from "../../Pieces/PieceText";
+import { PieceText } from "../../Play/Board/Pieces/PieceText";
 import { ListRow } from "../ListRow";
 
 interface NarrationListProps {

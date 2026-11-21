@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
 import { keyLabel } from "../../../../utils/keyLabel";
 import { retryHints } from "../../../../utils/retryHints";
-import { PieceText } from "../../../Pieces/PieceText";
+import { PieceText } from "../../../Play/Board/Pieces/PieceText";
 import { IconButton, PrimaryIconButton } from "../../../UI/IconButton";
 import { ArrowIcon, CheckIcon, PreviousIcon, ReplayIcon } from "../../../UI/Icons";
 import { LabelRow } from "../../../UI/LabelRow";
@@ -29,7 +29,7 @@ import type { Drill, DrillStage, JudgeContext } from "./models/Drill";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";
-import type { BoardOverlay } from "../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../Play/Board";
 
 const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];
 

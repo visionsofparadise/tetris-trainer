@@ -2,7 +2,7 @@ import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useMemo, useState } from "react";
 import { useCue } from "../../../../hooks/useCue";
-import { PlayArea } from "../../../Board/PlayArea";
+import { Board } from "../../../Play/Board";
 import { BoardNotes } from "../BoardNotes";
 import { SuccessFlash } from "../SuccessFlash";
 import { slideNotes } from "../utils/slideNotes";
@@ -27,10 +27,10 @@ const LearnDemoView = scope<LearnDemoViewProps>(({ session, notes, pause, contex
 	useCue(context.sound, "success", session.clears);
 
 	return (
-		<PlayArea game={session.game} control="demo" context={context} pause={pause}>
+		<Board game={session.game} control="demo" context={context} pause={pause}>
 			<BoardNotes notes={notes} />
 			{session.clears > 0 && <SuccessFlash key={session.clears} />}
-		</PlayArea>
+		</Board>
 	);
 });
 

@@ -4,7 +4,7 @@ import { findFault, wrongSpot, type Attempt } from "./faults";
 import { routeScript } from "./routeScript";
 import { slideTitles } from "./slides";
 import { FINESSE_PIECES, FINESSE_TARGETS, pieceSetup, routeRules, targetMarks, targetPlacement } from "./targets";
-import type { BoardOverlay } from "../../../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../../../Play/Board";
 import type { Drill, DrillStage, DrillWords } from "../../models/Drill";
 
 export type FinesseStageId = "cells" | "keys" | "mixed" | "gravity" | "reset";

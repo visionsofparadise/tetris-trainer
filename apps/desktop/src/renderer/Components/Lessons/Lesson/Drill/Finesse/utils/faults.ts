@@ -21,7 +21,7 @@ import {
 } from "@tetris-trainer/game";
 import { isTurn, isUprightVertical, opposite, touchesWall } from "./targets";
 import type { Tone } from "../../../../../../models/Tone";
-import type { BoardOverlay } from "../../../../../Board/PlayArea";
+import type { BoardOverlay } from "../../../../../Play/Board";
 import type { KeyComparison, Player } from "../../models/Drill";
 
 type FaultKind =

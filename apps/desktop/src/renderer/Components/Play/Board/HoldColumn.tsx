@@ -1,7 +1,7 @@
-import { cn } from "../../utils/cn";
-import { PieceIcon } from "../Pieces/PieceIcon";
-import { LabelRow } from "../UI/LabelRow";
-import { StatRow } from "../UI/StatRow";
+import { cn } from "../../../utils/cn";
+import { LabelRow } from "../../UI/LabelRow";
+import { StatRow } from "../../UI/StatRow";
+import { PieceIcon } from "./Pieces/PieceIcon";
 import { formatClock } from "./utils/formatGameTime";
 import type { GameReadout } from "./hooks/useGameReadout";
 import type { ClearReadout } from "./hooks/useLastClear";

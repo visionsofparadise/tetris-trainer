@@ -13,7 +13,7 @@ import {
 	type ScriptStep,
 	type ShiftKey,
 } from "@tetris-trainer/game";
-import type { BoardMark } from "../../../../../Board/PlayArea";
+import type { BoardMark } from "../../../../../Play/Board";
 
 export type RouteRule =
 	| "drop"

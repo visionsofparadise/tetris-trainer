@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PAUSE_HINT, usePause, type PauseControl } from "../../../hooks/usePause";
-import { PieceText } from "../../Pieces/PieceText";
+import { PieceText } from "../../Play/Board/Pieces/PieceText";
 import { Shell } from "../../Shell";
 import { IconButton, PrimaryIconButton } from "../../UI/IconButton";
 import { ArrowIcon, PreviousIcon } from "../../UI/Icons";

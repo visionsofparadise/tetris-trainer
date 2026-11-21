@@ -1,8 +1,8 @@
 import { NEXT_COUNT, type Mino } from "@tetris-trainer/game";
-import { cn } from "../../utils/cn";
-import { PieceIcon } from "../Pieces/PieceIcon";
-import { LabelRow } from "../UI/LabelRow";
-import { StatRow } from "../UI/StatRow";
+import { cn } from "../../../utils/cn";
+import { LabelRow } from "../../UI/LabelRow";
+import { StatRow } from "../../UI/StatRow";
+import { PieceIcon } from "./Pieces/PieceIcon";
 
 const pad = (value: number): string => String(value).padStart(2, "0");
 

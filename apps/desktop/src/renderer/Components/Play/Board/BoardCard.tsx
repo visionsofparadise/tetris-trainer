@@ -1,7 +1,7 @@
-import { cn } from "../../utils/cn";
-import { TONE_TEXT } from "../../utils/toneClasses";
-import { PieceText } from "../Pieces/PieceText";
-import type { Tone } from "../../models/Tone";
+import { cn } from "../../../utils/cn";
+import { TONE_TEXT } from "../../../utils/toneClasses";
+import { PieceText } from "./Pieces/PieceText";
+import type { Tone } from "../../../models/Tone";
 import type { ReactNode } from "react";
 
 const TONE_SHADOWS: Record<Tone, string> = {

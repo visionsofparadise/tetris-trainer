@@ -1,4 +1,4 @@
-import { BoardCard } from "../../../UI/BoardCard";
+import { BoardCard } from "../../../Play/Board/BoardCard";
 import { BannerIcon, type BannerTone } from "./BannerIcon";
 import { BANNER_TONES } from "./utils/bannerTone";
 

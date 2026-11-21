@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PlayArea, type BoardMark } from "../../../../Board/PlayArea";
+import { Board, type BoardMark } from "../../../../Play/Board";
 import { loadDemo } from "./utils/loadDemo";
 import type { PauseControl } from "../../../../../hooks/usePause";
 import type { AppContext } from "../../../../../models/AppContext";
@@ -60,7 +60,7 @@ export function RouteDemo({ demos, pause, children, context }: RouteDemoProps) {
 	if (!demo || !game) return null;
 
 	return (
-		<PlayArea
+		<Board
 			game={game}
 			control="demo"
 			context={context}
@@ -70,6 +70,6 @@ export function RouteDemo({ demos, pause, children, context }: RouteDemoProps) {
 			showNext={false}
 		>
 			{children}
-		</PlayArea>
+		</Board>
 	);
 }
