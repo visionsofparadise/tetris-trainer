@@ -6,7 +6,7 @@ import { searchStateOf } from "../../utils/searchStateOf";
 import { continueDrill, createDrillSession, setStage, type DrillSession } from "../../utils/drillSession";
 import { createDrillWatch, dealDrillWatch, stopDrillWatch } from "../../utils/drillWatch";
 import { playerOf } from "../../utils/player";
-import { loadSlide } from "../../../Opener/utils/openerScript";
+import { loadSlide } from "../../../utils/loadSlide";
 import { DEV_BOARDS, devKeys, devOpening, type DevBoardName } from "./devBoards";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, moverOf, wellsRules } from "./rules";

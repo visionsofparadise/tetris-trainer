@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { BoardSlide } from "../../../BoardSlide";
+import { Slide } from "../../../../Slide";
 import { drillLesson } from "../../../utils/drillLesson";
 import { targetDrill } from "../../utils/targetDrill";
 import { DROP_SLIDES } from "./slides";
@@ -11,7 +11,7 @@ export const DROP_CHOICE = drillLesson({
 	detail: "Hard drop where nothing covers the spot, and slide under an overhang where something does.",
 	learn: {
 		slides: DROP_SLIDES,
-		renderSlide: (slide, _pause, context) => createElement(BoardSlide, { slide, context }),
+		renderSlide: (slide, _pause, context) => createElement(Slide, { slide, context }),
 	},
 	drill: targetDrill({ stages: DROP_STAGES, watch: ["hard-drop", "tuck"] }),
 	showNext: false,

@@ -11,7 +11,7 @@ import {
 import { fourCount, wellTint } from "./overlays";
 import { NINE_ZERO_WELL, SIX_THREE_WELL, wellStage } from "./stages";
 import type { BoardOverlay } from "../../../../../../models/BoardOverlay";
-import type { Slide } from "../../../Opener/models/Opener";
+import type { BoardSlide } from "../../../models/BoardSlide";
 
 type PlacementRow = readonly [Piece, Orientation, number, number];
 
@@ -94,7 +94,7 @@ const COUNT_BOARD = placed([
 	[Mino.O, "spawn", 3, 2],
 ]);
 
-export const WELLS_SLIDES: ReadonlyArray<Slide> = [
+export const WELLS_SLIDES: ReadonlyArray<BoardSlide> = [
 	{
 		title: "The right well",
 		notes: [

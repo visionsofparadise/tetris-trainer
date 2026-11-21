@@ -1,6 +1,6 @@
 import { Mino, placementCells, type Block, type Placement } from "@tetris-trainer/game";
 import type { BoardOverlay } from "../../../../../../../models/BoardOverlay";
-import type { Slide } from "../../../../Opener/models/Opener";
+import type { BoardSlide } from "../../../../models/BoardSlide";
 
 const OPEN_BOARD = ["XXX...XXXX", "XXXX.XXXXX", "XXXXXX.XXX"];
 
@@ -35,7 +35,7 @@ const ghost = (placement: Placement, tone: "lime" | "pink", label: string | null
 	label,
 });
 
-export const DROP_SLIDES: ReadonlyArray<Slide> = [
+export const DROP_SLIDES: ReadonlyArray<BoardSlide> = [
 	{
 		title: "Hard drop",
 		notes: [

@@ -6,10 +6,12 @@ import {
 	type Piece,
 	type Placement,
 } from "@tetris-trainer/game";
-import { loadOrder, loadSlide, planScript } from "./openerScript";
+import { loadSlide } from "../../utils/loadSlide";
+import { loadOrder, planScript } from "./openerScript";
 import { ordersByCategory } from "./orders";
 import { plan, startState } from "./planner";
-import type { Opener, Slide } from "../models/Opener";
+import type { BoardSlide } from "../../models/BoardSlide";
+import type { Opener } from "../models/Opener";
 
 const INSTANT = { keyWait: 0, decisionWait: 0 };
 const FRAME_LIMIT = 3000;
@@ -35,10 +37,10 @@ export const playPlan = (opener: Opener, order: ReadonlyArray<Piece>): Array<Pla
 	return placed;
 };
 
-const isShown = ({ board, marks }: Slide, aim: Placement): boolean =>
+const isShown = ({ board, marks }: BoardSlide, aim: Placement): boolean =>
 	[...board, ...marks].some((item) => "mino" in item && samePlacement(item, aim));
 
-const aimProblems = (slide: Slide): Array<string> =>
+const aimProblems = (slide: BoardSlide): Array<string> =>
 	slide.isLive
 		? []
 		: slide.notes.flatMap(({ text, aims }) =>

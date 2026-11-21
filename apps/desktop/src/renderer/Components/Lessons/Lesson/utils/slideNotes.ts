@@ -1,9 +1,9 @@
 import { placementCells } from "@tetris-trainer/game";
 import type { BoardMark } from "../../../../models/BoardMark";
 import type { BoardNote } from "../../../../models/BoardNote";
-import type { Slide } from "../Opener/models/Opener";
+import type { BoardSlide } from "../models/BoardSlide";
 
-export const slideNotes = ({ notes }: Slide): ReadonlyArray<BoardNote> =>
+export const slideNotes = ({ notes }: BoardSlide): ReadonlyArray<BoardNote> =>
 	notes.map(({ text, aims }) => ({
 		text,
 		tone: "lime",
@@ -13,5 +13,5 @@ export const slideNotes = ({ notes }: Slide): ReadonlyArray<BoardNote> =>
 		})),
 	}));
 
-export const slideMarks = ({ marks }: Slide): ReadonlyArray<BoardMark> =>
+export const slideMarks = ({ marks }: BoardSlide): ReadonlyArray<BoardMark> =>
 	marks.map((placement) => ({ cells: placementCells(placement), tone: "target" }));

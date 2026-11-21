@@ -10,7 +10,7 @@ import {
 } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
 import { WELLS_SLIDES } from "./slides";
-import type { Slide } from "../../../Opener/models/Opener";
+import type { BoardSlide } from "../../../models/BoardSlide";
 
 const OPEN_RULES = {
 	allow180: true,
@@ -21,7 +21,7 @@ const OPEN_RULES = {
 	deadRows: 0,
 };
 
-const slideNamed = (title: string): Slide => {
+const slideNamed = (title: string): BoardSlide => {
 	const slide = WELLS_SLIDES.find((candidate) => candidate.title === title);
 
 	if (!slide) throw new Error(`No slide ${title}`);
@@ -29,12 +29,12 @@ const slideNamed = (title: string): Slide => {
 	return slide;
 };
 
-const boardOf = ({ board }: Slide): SimBoard =>
+const boardOf = ({ board }: BoardSlide): SimBoard =>
 	board
 		.filter((item): item is Placement => "mino" in item)
 		.reduce((stack, placement) => lockCells(stack, placementCells(placement), "none").board, simBoardOf([]));
 
-const markOf = ({ marks }: Slide, orientation: Placement["orientation"]): Placement => {
+const markOf = ({ marks }: BoardSlide, orientation: Placement["orientation"]): Placement => {
 	const mark = marks.find((candidate) => candidate.orientation === orientation && candidate.row < 20);
 
 	if (!mark) throw new Error("No mark");

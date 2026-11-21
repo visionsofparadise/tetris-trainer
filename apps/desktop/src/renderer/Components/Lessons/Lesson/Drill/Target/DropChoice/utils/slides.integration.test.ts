@@ -10,15 +10,15 @@ import {
 	type SimBoard,
 } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { loadSlide } from "../../../../Opener/utils/openerScript";
+import { loadSlide } from "../../../../utils/loadSlide";
 import { moveRules } from "../../utils/families";
 import { hasSoftDrop } from "../../utils/goal";
 import { DROP_SLIDES } from "./slides";
-import type { Slide } from "../../../../Opener/models/Opener";
+import type { BoardSlide } from "../../../../models/BoardSlide";
 
-const boardOf = (slide: Slide): SimBoard => simBoardOf(loadSlide(slide).board);
+const boardOf = (slide: BoardSlide): SimBoard => simBoardOf(loadSlide(slide).board);
 
-const markOf = ({ marks }: Slide): Placement => {
+const markOf = ({ marks }: BoardSlide): Placement => {
 	const [mark] = marks;
 
 	if (!mark) throw new Error("The slide marks no spot");
@@ -26,7 +26,7 @@ const markOf = ({ marks }: Slide): Placement => {
 	return mark;
 };
 
-const movesTo = (slide: Slide, placement: Placement): Array<Move> =>
+const movesTo = (slide: BoardSlide, placement: Placement): Array<Move> =>
 	generateMoves(boardOf(slide), placement.mino, moveRules(false), { handling: DEMO_HANDLING, gravity: 0 }).filter(
 		({ cells }) => cellsKey(cells) === cellsKey(placementCells(placement)),
 	);

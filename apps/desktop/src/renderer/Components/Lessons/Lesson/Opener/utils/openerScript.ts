@@ -1,6 +1,5 @@
-import { DEMO_HANDLING, dropSteps, Game, type Handling, type Piece, type ScriptStep } from "@tetris-trainer/game";
+import { dropSteps, Game, type Handling, type Piece, type ScriptStep } from "@tetris-trainer/game";
 import type { Decision } from "./planner";
-import type { Slide } from "../models/Opener";
 
 export interface ScriptPacing {
 	readonly keyWait: number;
@@ -24,20 +23,6 @@ export const loadOrder = (handling: Handling, order: ReadonlyArray<Piece>): Game
 	const game = new Game(handling);
 
 	game.load({ board: [], validate: true, queue: { pieces: order, mode: "fresh-bag" }, holdEnabled: true });
-
-	return game;
-};
-
-export const loadSlide = ({ board, queue }: Slide): Game => {
-	const game = new Game(DEMO_HANDLING);
-
-	game.load({
-		board,
-		validate: true,
-		queue: queue ? { pieces: queue, mode: "fresh-bag" } : { pieces: [], mode: "any" },
-		holdEnabled: true,
-	});
-	game.pause();
 
 	return game;
 };

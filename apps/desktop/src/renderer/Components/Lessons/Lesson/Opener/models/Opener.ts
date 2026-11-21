@@ -1,6 +1,5 @@
-import type { NoteAnchor } from "../../../../../models/BoardNote";
-import type { BoardOverlay } from "../../../../../models/BoardOverlay";
-import type { Block, BoardItem, Piece, Placement, ScriptStep } from "@tetris-trainer/game";
+import type { BoardSlide } from "../../models/BoardSlide";
+import type { Piece, Placement, ScriptStep } from "@tetris-trainer/game";
 
 interface Tuck {
 	readonly under: ReadonlyArray<Piece>;
@@ -17,23 +16,6 @@ export interface Position {
 	readonly tuck?: Tuck;
 }
 
-type NoteAim = Placement | NoteAnchor | ReadonlyArray<Block>;
-
-interface SlideNote {
-	readonly text: string;
-	readonly aims: ReadonlyArray<NoteAim>;
-}
-
-export interface Slide {
-	readonly title: string;
-	readonly notes: ReadonlyArray<SlideNote>;
-	readonly board: ReadonlyArray<BoardItem>;
-	readonly marks: ReadonlyArray<Placement>;
-	readonly queue?: ReadonlyArray<Piece>;
-	readonly overlays?: ReadonlyArray<BoardOverlay>;
-	readonly isLive?: boolean;
-}
-
 interface Keep {
 	readonly piece: Piece;
 	readonly reason: string;
@@ -44,5 +26,5 @@ export interface Opener {
 	readonly positions: ReadonlyArray<Position>;
 	readonly optional: ReadonlyArray<Piece>;
 	readonly keep?: Keep;
-	readonly slides: ReadonlyArray<Slide>;
+	readonly slides: ReadonlyArray<BoardSlide>;
 }

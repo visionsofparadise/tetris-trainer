@@ -12,7 +12,8 @@ import { usePracticeInput } from "../hooks/usePracticeInput";
 import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { Segmented, type SegmentedOption } from "../Segmented";
-import { drillMarks, drillNotes } from "./utils/drillNotes";
+import { mistakeCardMarks } from "../utils/mistakeCard";
+import { drillNotes } from "./utils/drillNotes";
 import {
 	canResume,
 	continueDrill,
@@ -71,7 +72,7 @@ function PracticeView<S, T extends DrillStage>({
 	);
 
 	const notes = useMemo(() => (mistake ? drillNotes(mistake, config) : null), [mistake, config]);
-	const marks = useMemo(() => (mistake ? drillMarks(mistake) : drill.marks(state)), [mistake, drill, state]);
+	const marks = useMemo(() => (mistake ? mistakeCardMarks(mistake) : drill.marks(state)), [mistake, drill, state]);
 	const overlays = useMemo(
 		() => (mistake ? (mistake.overlays ?? NO_OVERLAYS) : drill.overlays(state, board)),
 		[mistake, drill, state, board],

@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { BoardSlide } from "../../../BoardSlide";
+import { Slide } from "../../../../Slide";
 import { drillLesson } from "../../../utils/drillLesson";
 import { targetDrill } from "../../utils/targetDrill";
 import { SPIN_SLIDES } from "./slides";
@@ -11,7 +11,7 @@ export const SPINS = drillLesson({
 	detail: "Kick S, Z, L and J into spots they cannot leave for mini spins.",
 	learn: {
 		slides: SPIN_SLIDES,
-		renderSlide: (slide, _pause, context) => createElement(BoardSlide, { slide, context }),
+		renderSlide: (slide, _pause, context) => createElement(Slide, { slide, context }),
 	},
 	drill: targetDrill({ stages: SPIN_STAGES, watch: ["s-z", "l-j"] }),
 	showNext: false,

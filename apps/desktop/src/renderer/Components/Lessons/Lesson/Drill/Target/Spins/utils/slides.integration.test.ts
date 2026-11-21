@@ -7,7 +7,7 @@ import {
 	type Placement,
 } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { loadSlide } from "../../../../Opener/utils/openerScript";
+import { loadSlide } from "../../../../utils/loadSlide";
 import { moveRules } from "../../utils/families";
 import { J_BOARD, J_SPIN, SPIN_SLIDES, Z_BOARD, Z_SPIN } from "./slides";
 

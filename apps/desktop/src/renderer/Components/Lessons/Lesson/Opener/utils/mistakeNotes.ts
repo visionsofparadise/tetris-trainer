@@ -1,5 +1,5 @@
 import { placementCells } from "@tetris-trainer/game";
-import { drillMarks, mistakeCard } from "../../Drill/utils/drillNotes";
+import { mistakeCard, mistakeCardMarks } from "../../utils/mistakeCard";
 import type { PracticeMistake, PracticeMistakeKind } from "./practiceSession";
 import type { BoardMark } from "../../../../../models/BoardMark";
 import type { BoardNote, NoteTarget } from "../../../../../models/BoardNote";
@@ -25,7 +25,7 @@ export const mistakeNotes = ({ kind, detail, placed, best }: PracticeMistake): R
 	mistakeCard(MISTAKE_TITLES[kind], detail, placed, bestAt(best));
 
 export const mistakeMarks = ({ placed, best }: PracticeMistake): ReadonlyArray<BoardMark> =>
-	drillMarks({
+	mistakeCardMarks({
 		placed: placed === "hold" ? null : placed,
 		best: best?.kind === "place" ? best.position.placement : null,
 	});
