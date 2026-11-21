@@ -3,7 +3,7 @@ import { ignore } from "opshot";
 import { DEMO_PACING, loadOrder, planScript } from "./openerScript";
 import { categorize, dealOrder, pickCategory, type Category, type OrderFilter } from "./orders";
 import { impossibleReason, plan, startState, type Decision } from "./planner";
-import type { Banner } from "../../../../../models/Banner";
+import type { Banner } from "../BannerCard";
 import type { Opener } from "../models/Opener";
 import type { Game, Piece } from "@tetris-trainer/game";
 

@@ -3,11 +3,8 @@ import { scope } from "opshot/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCue } from "../../../../hooks/useCue";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import { decisionMarks } from "../../../../utils/decisionMarks";
-import { CATEGORY_SHORT_LABELS, ORDER_OPTIONS } from "../../../../utils/orderOptions";
-import { PlayArea } from "../../../Board/PlayArea";
-import { SuccessFlash } from "../../../Board/SuccessFlash";
 import { LabelRow } from "../../../UI/LabelRow";
+import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { NarrationList } from "../NarrationList";
 import { NextButton } from "../NextButton";
@@ -15,6 +12,8 @@ import { Segmented } from "../Segmented";
 import { SpeedSlider } from "../SpeedSlider";
 import { BannerCard } from "./BannerCard";
 import { OrderGlyphs } from "./OrderGlyphs";
+import { decisionMarks } from "./utils/decisionMarks";
+import { CATEGORY_SHORT_LABELS, ORDER_OPTIONS } from "./utils/orderOptions";
 import { dealWatch, initialWatch, setWatchFilter, setWatchSpeed, type WatchSession } from "./utils/watchSession";
 import type { Opener } from "./models/Opener";
 import type { AppContext } from "../../../../models/AppContext";
@@ -80,10 +79,16 @@ const WatchView = scope<WatchViewProps>(({ session, onDeal, onFilter, onSpeed, l
 				</>
 			}
 		>
-			<PlayArea game={session.game} control={isDone ? "none" : "demo"} context={context} marks={marks} pause={pause}>
+			<LessonBoard
+				game={session.game}
+				control={isDone ? "none" : "demo"}
+				context={context}
+				marks={marks}
+				pause={pause}
+				clears={clears}
+			>
 				{banner && <BannerCard banner={banner} />}
-				{clears > 0 && <SuccessFlash key={clears} />}
-			</PlayArea>
+			</LessonBoard>
 		</LessonShell>
 	);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { isInScrollable } from "../../utils/isInScrollable";
 import { wheelVolume } from "../../utils/volume";
+import { isInScrollable } from "./utils/isInScrollable";
 import { VolumeCaption } from "./VolumeCaption";
 import type { AppContext } from "../../models/AppContext";
 

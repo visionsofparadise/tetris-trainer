@@ -1,6 +1,6 @@
 import { placementCells } from "@tetris-trainer/game";
-import type { Decision } from "../Components/Lessons/Lesson/Opener/utils/planner";
-import type { BoardMark } from "../models/BoardMark";
+import type { Decision } from "./planner";
+import type { BoardMark } from "../../../../../models/BoardMark";
 
 export const NO_MARKS: ReadonlyArray<BoardMark> = [];
 

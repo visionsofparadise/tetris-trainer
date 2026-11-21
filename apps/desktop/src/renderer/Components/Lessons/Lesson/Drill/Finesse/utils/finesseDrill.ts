@@ -1,5 +1,5 @@
 import { DEMO_HANDLING, finesseRoutes, Mino, samePlacement, type Piece, type PieceTarget } from "@tetris-trainer/game";
-import { loadGame } from "../../../../../../utils/loadDemo";
+import { loadGame } from "../../utils/loadGame";
 import { findFault, wrongSpot, type Attempt } from "./faults";
 import { routeScript } from "./routeScript";
 import { slideTitles } from "./slides";

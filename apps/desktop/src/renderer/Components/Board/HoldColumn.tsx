@@ -1,10 +1,10 @@
 import { cn } from "../../utils/cn";
-import { formatClock } from "../../utils/formatGameTime";
 import { PieceIcon } from "../Pieces/PieceIcon";
 import { LabelRow } from "../UI/LabelRow";
 import { StatRow } from "../UI/StatRow";
-import type { GameReadout } from "../../hooks/useGameReadout";
-import type { ClearReadout } from "../../hooks/useLastClear";
+import { formatClock } from "./utils/formatGameTime";
+import type { GameReadout } from "./hooks/useGameReadout";
+import type { ClearReadout } from "./hooks/useLastClear";
 
 const FRAMES_PER_SECOND = 60;
 

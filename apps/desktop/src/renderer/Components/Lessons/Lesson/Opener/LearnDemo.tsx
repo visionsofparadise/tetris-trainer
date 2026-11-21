@@ -8,9 +8,9 @@ import { SuccessFlash } from "../../../Board/SuccessFlash";
 import { dealWatch, initialWatch, type WatchSession } from "./utils/watchSession";
 import type { Opener } from "./models/Opener";
 import type { OrderFilter } from "./utils/orders";
+import type { PauseControl } from "../../../../hooks/usePause";
 import type { AppContext } from "../../../../models/AppContext";
 import type { BoardNote } from "../../../../models/BoardNote";
-import type { PauseControl } from "../../../../models/PauseControl";
 
 const DEMO_POOL: OrderFilter = "with-hold";
 

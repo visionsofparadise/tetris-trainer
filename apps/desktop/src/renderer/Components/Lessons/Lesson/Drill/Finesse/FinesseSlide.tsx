@@ -6,9 +6,9 @@ import { RouteDemo } from "./RouteDemo";
 import { routeScript } from "./utils/routeScript";
 import { slideNotes, type FinesseSlide as Slide } from "./utils/slides";
 import { pieceSetup, targetMarks } from "./utils/targets";
+import type { PauseControl } from "../../../../../hooks/usePause";
 import type { AppContext } from "../../../../../models/AppContext";
 import type { BoardNote } from "../../../../../models/BoardNote";
-import type { PauseControl } from "../../../../../models/PauseControl";
 
 interface FinesseSlideProps {
 	readonly slide: Slide;

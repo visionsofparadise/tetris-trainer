@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { slideNotes } from "../../../../utils/slideNotes";
+import { slideNotes } from "../utils/slideNotes";
 import { LearnDemo } from "./LearnDemo";
 import { SlideBoard } from "./SlideBoard";
 import type { Opener, Slide } from "./models/Opener";
+import type { PauseControl } from "../../../../hooks/usePause";
 import type { AppContext } from "../../../../models/AppContext";
-import type { PauseControl } from "../../../../models/PauseControl";
 
 interface OpenerSlideProps {
 	readonly opener: Opener;

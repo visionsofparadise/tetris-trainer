@@ -1,6 +1,6 @@
-import { findLessonPlace, lessonStart } from "./lessonViews";
-import type { LessonGroup } from "../models/Lesson";
-import type { View } from "../models/View";
+import { findLessonPlace, lessonStart } from "../../../utils/lessonViews";
+import type { LessonGroup } from "../../../models/Lesson";
+import type { View } from "../../../models/View";
 
 export interface Crumb {
 	readonly label: string;

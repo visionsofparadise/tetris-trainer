@@ -1,8 +1,8 @@
 import { Shell } from "../../Shell";
 import { PauseButton } from "../../UI/PauseButton";
 import { LessonPanel } from "./LessonPanel";
+import type { PauseControl } from "../../../hooks/usePause";
 import type { LessonScreenProps } from "../../../models/Lesson";
-import type { PauseControl } from "../../../models/PauseControl";
 import type { ReactNode } from "react";
 
 interface LessonShellProps extends LessonScreenProps {

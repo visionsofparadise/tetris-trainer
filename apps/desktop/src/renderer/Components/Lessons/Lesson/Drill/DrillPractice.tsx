@@ -1,22 +1,18 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useContinueKey } from "../../../../hooks/useContinueKey";
-import { useCue } from "../../../../hooks/useCue";
-import { useGameKeyboard } from "../../../../hooks/useGameKeyboard";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import { drillMarks, drillNotes } from "../../../../utils/drillNotes";
 import { keyLabel } from "../../../../utils/keyLabel";
 import { retryHints } from "../../../../utils/retryHints";
-import { BoardNotes } from "../../../Board/BoardNotes";
-import { PlayArea } from "../../../Board/PlayArea";
-import { SuccessFlash } from "../../../Board/SuccessFlash";
 import { PieceText } from "../../../Pieces/PieceText";
 import { IconButton, PrimaryIconButton } from "../../../UI/IconButton";
 import { ArrowIcon, CheckIcon, PreviousIcon, ReplayIcon } from "../../../UI/Icons";
 import { LabelRow } from "../../../UI/LabelRow";
+import { usePracticeInput } from "../hooks/usePracticeInput";
+import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { Segmented, type SegmentedOption } from "../Segmented";
+import { drillMarks, drillNotes } from "./utils/drillNotes";
 import {
 	canResume,
 	continueDrill,
@@ -99,10 +95,10 @@ function PracticeView<S, T extends DrillStage>({
 		[resume, onStage],
 	);
 
-	useGameKeyboard(game, handleRetry, context, pause.isPaused);
-	useContinueKey(isMistake, handleContinue, context);
-	useCue(context.sound, "success", clears);
-	useCue(context.sound, "failure", isMistake);
+	usePracticeInput(
+		{ game, isMistake, isPaused: pause.isPaused, clears, onRetry: handleRetry, onContinue: handleContinue },
+		context,
+	);
 
 	const isRestartMistake = isMistake && isRestart;
 	const retryLabel = isRestart ? "Restart the run" : isMistake ? "Retry the piece" : "Restart the piece";
@@ -171,7 +167,7 @@ function PracticeView<S, T extends DrillStage>({
 				</>
 			}
 		>
-			<PlayArea
+			<LessonBoard
 				game={game}
 				control={isMistake ? "none" : owner}
 				context={context}
@@ -180,10 +176,9 @@ function PracticeView<S, T extends DrillStage>({
 				display={isMistake ? "board" : "play"}
 				pause={pause}
 				showNext={showNext}
-			>
-				{notes && <BoardNotes notes={notes} />}
-				{clears > 0 && <SuccessFlash key={clears} />}
-			</PlayArea>
+				clears={clears}
+				notes={notes}
+			/>
 		</LessonShell>
 	);
 }

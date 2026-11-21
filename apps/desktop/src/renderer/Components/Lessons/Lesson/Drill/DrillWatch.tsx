@@ -2,9 +2,8 @@ import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useCallback, useEffect, useState } from "react";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import { PlayArea } from "../../../Board/PlayArea";
-import { SuccessFlash } from "../../../Board/SuccessFlash";
 import { LabelRow } from "../../../UI/LabelRow";
+import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { NarrationList } from "../NarrationList";
 import { NextButton } from "../NextButton";
@@ -72,7 +71,7 @@ const WatchView = scope<WatchViewProps>(
 					</>
 				}
 			>
-				<PlayArea
+				<LessonBoard
 					game={game}
 					control={isDone ? "none" : "demo"}
 					context={context}
@@ -81,9 +80,8 @@ const WatchView = scope<WatchViewProps>(
 					display={isDone ? "board" : "play"}
 					pause={pause}
 					showNext={showNext}
-				>
-					{clears > 0 && <SuccessFlash key={clears} />}
-				</PlayArea>
+					clears={clears}
+				/>
 			</LessonShell>
 		);
 	},

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PAUSE_HINT, usePause } from "../../../hooks/usePause";
+import { PAUSE_HINT, usePause, type PauseControl } from "../../../hooks/usePause";
 import { PieceText } from "../../Pieces/PieceText";
 import { Shell } from "../../Shell";
 import { IconButton, PrimaryIconButton } from "../../UI/IconButton";
@@ -8,7 +8,6 @@ import { PauseButton } from "../../UI/PauseButton";
 import { ListRowButton } from "../ListRow";
 import { LessonPanel } from "./LessonPanel";
 import type { LessonScreenProps } from "../../../models/Lesson";
-import type { PauseControl } from "../../../models/PauseControl";
 import type { ReactNode } from "react";
 
 const SLIDE_HINT = "← → to change slides";

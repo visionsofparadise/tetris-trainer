@@ -1,5 +1,6 @@
 import { CheckIcon, CrossIcon, InfoIcon } from "../../../UI/Icons";
-import type { BannerTone } from "../../../../models/Banner";
+
+export type BannerTone = "success" | "mistake" | "info";
 
 interface BannerIconProps {
 	readonly tone: BannerTone;

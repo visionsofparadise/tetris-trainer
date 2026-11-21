@@ -1,25 +1,27 @@
-import { useGameInput } from "../../hooks/useGameInput";
-import { useGameReadout } from "../../hooks/useGameReadout";
-import { useLastClear } from "../../hooks/useLastClear";
-import { usePlaceSounds } from "../../hooks/usePlaceSounds";
 import { keyLabel } from "../../utils/keyLabel";
 import { BoardWell } from "./BoardWell";
 import { HoldColumn } from "./HoldColumn";
+import { useGameInput } from "./hooks/useGameInput";
+import { useGameReadout } from "./hooks/useGameReadout";
+import { useLastClear } from "./hooks/useLastClear";
+import { usePlaceSounds } from "./hooks/usePlaceSounds";
 import { InputRow } from "./InputRow";
 import { NextColumn } from "./NextColumn";
 import { PausedCard } from "./PausedCard";
+import type { PauseControl } from "../../hooks/usePause";
 import type { AppContext } from "../../models/AppContext";
 import type { BoardMark } from "../../models/BoardMark";
 import type { BoardOverlay } from "../../models/BoardOverlay";
-import type { Control } from "../../models/Control";
-import type { GameDisplay } from "../../models/GameDisplay";
-import type { PauseControl } from "../../models/PauseControl";
 import type { Game, Mino } from "@tetris-trainer/game";
 import type { ReactNode } from "react";
 
 const NO_PIECES: ReadonlyArray<Mino> = [];
 
-interface PlayAreaProps {
+export type Control = "user" | "demo" | "none";
+
+export type GameDisplay = "play" | "board";
+
+export interface PlayAreaProps {
 	readonly game: Game;
 	readonly control?: Control;
 	readonly context: AppContext;

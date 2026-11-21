@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, Mino, type Game, type GameSetup } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { loadGame } from "../../../../../utils/loadDemo";
+import { loadGame } from "./loadGame";
 import { searchStateOf } from "./searchStateOf";
 
 const WELL = 9;

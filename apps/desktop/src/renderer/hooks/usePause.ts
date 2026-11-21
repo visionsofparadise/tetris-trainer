@@ -1,11 +1,16 @@
 import { findAction } from "@tetris-trainer/game";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AppContext } from "../models/AppContext";
-import type { PauseControl } from "../models/PauseControl";
 
 const PAUSE_CODE = "Escape";
 
 export const PAUSE_HINT = "Esc to pause";
+
+export interface PauseControl {
+	readonly isPaused: boolean;
+	readonly toggle: () => void;
+	readonly resume: () => void;
+}
 
 export const usePause = (context: AppContext, isEnabled = true): PauseControl => {
 	const { settings } = context;

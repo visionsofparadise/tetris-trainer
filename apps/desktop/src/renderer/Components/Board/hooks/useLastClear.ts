@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { clearName, isScored } from "../utils/clearName";
+import { clearName, isScored } from "../../../utils/clearName";
 import type { Game } from "@tetris-trainer/game";
 
 export interface ClearReadout {

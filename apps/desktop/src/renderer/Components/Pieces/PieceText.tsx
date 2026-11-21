@@ -1,5 +1,5 @@
-import { pieceTokens } from "../../utils/pieceTokens";
 import { PieceGlyph } from "./PieceGlyph";
+import { pieceTokens } from "./utils/pieceTokens";
 
 interface PieceTextProps {
 	readonly text: string;

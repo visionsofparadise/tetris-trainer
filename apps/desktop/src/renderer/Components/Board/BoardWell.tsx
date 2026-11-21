@@ -1,9 +1,8 @@
 import { cn } from "../../utils/cn";
 import { GameCanvas } from "./GameCanvas";
+import type { Control, GameDisplay } from "./PlayArea";
 import type { BoardMark } from "../../models/BoardMark";
 import type { BoardOverlay } from "../../models/BoardOverlay";
-import type { Control } from "../../models/Control";
-import type { GameDisplay } from "../../models/GameDisplay";
 import type { Game } from "@tetris-trainer/game";
 import type { ReactNode } from "react";
 

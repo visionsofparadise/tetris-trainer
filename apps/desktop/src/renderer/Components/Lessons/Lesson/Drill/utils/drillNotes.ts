@@ -1,8 +1,8 @@
 import { cellsKey, placementCells, type Block, type TetrioConfig } from "@tetris-trainer/game";
-import { stepLabel } from "./keyLabel";
-import type { DrillMistake, KeyComparison } from "../Components/Lessons/Lesson/Drill/models/Drill";
-import type { BoardMark } from "../models/BoardMark";
-import type { BoardNote, KeyRow, NoteTarget } from "../models/BoardNote";
+import { stepLabel } from "../../../../../utils/keyLabel";
+import type { BoardMark } from "../../../../../models/BoardMark";
+import type { BoardNote, KeyRow, NoteTarget } from "../../../../../models/BoardNote";
+import type { DrillMistake, KeyComparison } from "../models/Drill";
 
 type NoteAt = NoteTarget["at"];
 

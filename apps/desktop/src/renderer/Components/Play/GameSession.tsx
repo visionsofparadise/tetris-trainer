@@ -4,8 +4,8 @@ import { useCue } from "../../hooks/useCue";
 import { useGameKeyboard } from "../../hooks/useGameKeyboard";
 import { PlayArea } from "../Board/PlayArea";
 import { GameOver } from "./GameOver";
+import type { PauseControl } from "../../hooks/usePause";
 import type { AppContext } from "../../models/AppContext";
-import type { PauseControl } from "../../models/PauseControl";
 
 interface GameSessionProps {
 	readonly pause: PauseControl;

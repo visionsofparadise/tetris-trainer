@@ -1,5 +1,5 @@
-import { useIsMaximized } from "../../hooks/useIsMaximized";
 import { CloseIcon, MaximiseIcon, MinimiseIcon, RestoreIcon } from "../UI/Icons";
+import { useIsMaximized } from "./hooks/useIsMaximized";
 import type { AppContext } from "../../models/AppContext";
 
 interface WindowControlsProps {

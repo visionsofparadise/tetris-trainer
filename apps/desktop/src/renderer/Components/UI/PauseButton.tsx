@@ -1,5 +1,5 @@
 import { PauseIcon, PlayIcon } from "./Icons";
-import type { PauseControl } from "../../models/PauseControl";
+import type { PauseControl } from "../../hooks/usePause";
 
 interface PauseButtonProps {
 	readonly pause: PauseControl;

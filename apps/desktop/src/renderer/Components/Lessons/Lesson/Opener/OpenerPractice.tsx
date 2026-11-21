@@ -1,25 +1,21 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
 import { useCallback, useMemo, useState } from "react";
-import { useContinueKey } from "../../../../hooks/useContinueKey";
-import { useCue } from "../../../../hooks/useCue";
-import { useGameKeyboard } from "../../../../hooks/useGameKeyboard";
-import { useKeyPress } from "../../../../hooks/useKeyPress";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import { decisionMarks, NO_MARKS } from "../../../../utils/decisionMarks";
 import { keyLabel } from "../../../../utils/keyLabel";
-import { mistakeMarks, mistakeNotes } from "../../../../utils/mistakeNotes";
-import { ORDER_OPTIONS } from "../../../../utils/orderOptions";
 import { retryHints } from "../../../../utils/retryHints";
-import { BoardNotes } from "../../../Board/BoardNotes";
-import { PlayArea } from "../../../Board/PlayArea";
-import { SuccessFlash } from "../../../Board/SuccessFlash";
 import { IconButton, PrimaryIconButton } from "../../../UI/IconButton";
 import { ArrowIcon, CrossIcon, PreviousIcon, ReplayIcon } from "../../../UI/Icons";
 import { LabelRow } from "../../../UI/LabelRow";
+import { usePracticeInput } from "../hooks/usePracticeInput";
+import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { Segmented, type SegmentedOption } from "../Segmented";
+import { useKeyPress } from "./hooks/useKeyPress";
 import { ProgressSegments } from "./ProgressSegments";
+import { decisionMarks, NO_MARKS } from "./utils/decisionMarks";
+import { mistakeMarks, mistakeNotes } from "./utils/mistakeNotes";
+import { ORDER_OPTIONS } from "./utils/orderOptions";
 import { pieceCount, placedCount, plan } from "./utils/planner";
 import {
 	dealPractice,
@@ -100,11 +96,18 @@ const PracticeView = scope<PracticeViewProps>(
 		const notes = useMemo(() => (mistake ? mistakeNotes(mistake) : null), [mistake]);
 		const mistakeBoardMarks = useMemo(() => (mistake ? mistakeMarks(mistake) : null), [mistake]);
 
-		useGameKeyboard(session.game, handleRetry, context, pause.isPaused);
-		useContinueKey(isMistake, handleRetry, context);
+		usePracticeInput(
+			{
+				game: session.game,
+				isMistake,
+				isPaused: pause.isPaused,
+				clears,
+				onRetry: handleRetry,
+				onContinue: handleRetry,
+			},
+			context,
+		);
 		useKeyPress(IMPOSSIBLE_CODE, canCallImpossible && !pause.isPaused, onImpossible);
-		useCue(context.sound, "success", clears);
-		useCue(context.sound, "failure", isMistake);
 
 		return (
 			<LessonShell
@@ -156,16 +159,15 @@ const PracticeView = scope<PracticeViewProps>(
 					</>
 				}
 			>
-				<PlayArea
+				<LessonBoard
 					game={session.game}
 					control={isMistake ? "none" : "user"}
 					context={context}
 					marks={mistakeBoardMarks ?? guideMarks}
 					pause={pause}
-				>
-					{notes && <BoardNotes notes={notes} />}
-					{clears > 0 && <SuccessFlash key={clears} />}
-				</PlayArea>
+					clears={clears}
+					notes={notes}
+				/>
 			</LessonShell>
 		);
 	},

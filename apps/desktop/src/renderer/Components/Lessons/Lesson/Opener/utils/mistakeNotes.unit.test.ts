@@ -1,8 +1,8 @@
 import { Mino, type Block, type Placement } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
 import { mistakeMarks, mistakeNotes } from "./mistakeNotes";
-import type { Position } from "../Components/Lessons/Lesson/Opener/models/Opener";
-import type { PracticeMistake } from "../Components/Lessons/Lesson/Opener/utils/practiceSession";
+import type { Position } from "../models/Opener";
+import type { PracticeMistake } from "./practiceSession";
 
 const I_PLACEMENT: Placement = { mino: Mino.I, orientation: "spawn", column: 3, row: 0 };
 

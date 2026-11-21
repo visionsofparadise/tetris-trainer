@@ -1,6 +1,6 @@
 import { findAction } from "@tetris-trainer/game";
 import { useEffect } from "react";
-import type { AppContext } from "../models/AppContext";
+import type { AppContext } from "../../../../models/AppContext";
 
 const CONTINUE_CODE = "Space";
 

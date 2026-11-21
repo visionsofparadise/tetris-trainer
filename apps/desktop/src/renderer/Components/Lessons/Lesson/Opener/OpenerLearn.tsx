@@ -2,8 +2,8 @@ import { useCallback } from "react";
 import { SlideDeck } from "../SlideDeck";
 import { OpenerSlide } from "./OpenerSlide";
 import type { Opener, Slide } from "./models/Opener";
+import type { PauseControl } from "../../../../hooks/usePause";
 import type { LessonScreenProps } from "../../../../models/Lesson";
-import type { PauseControl } from "../../../../models/PauseControl";
 
 interface OpenerLearnProps extends LessonScreenProps {
 	readonly opener: Opener;

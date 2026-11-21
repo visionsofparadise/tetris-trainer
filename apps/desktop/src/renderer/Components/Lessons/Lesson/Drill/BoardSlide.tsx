@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { slideNotes } from "../../../../utils/slideNotes";
 import { SlideBoard } from "../Opener/SlideBoard";
+import { slideNotes } from "../utils/slideNotes";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Slide } from "../Opener/models/Opener";
 

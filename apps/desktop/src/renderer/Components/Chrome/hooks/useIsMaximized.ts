@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AppContext } from "../models/AppContext";
+import type { AppContext } from "../../../models/AppContext";
 
 export const useIsMaximized = ({ main, mainEvents }: AppContext): boolean => {
 	const [isMaximized, setIsMaximized] = useState(false);

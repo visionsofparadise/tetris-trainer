@@ -1,4 +1,4 @@
-import { viewCrumbs } from "../../utils/viewCrumbs";
+import { viewCrumbs } from "./utils/viewCrumbs";
 import type { LessonGroup } from "../../models/Lesson";
 import type { View } from "../../models/View";
 

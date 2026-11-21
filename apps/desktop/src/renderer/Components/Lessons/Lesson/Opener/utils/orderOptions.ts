@@ -1,5 +1,5 @@
-import type { Category, OrderFilter } from "../Components/Lessons/Lesson/Opener/utils/orders";
-import type { SegmentedOption } from "../Components/Lessons/Lesson/Segmented";
+import type { Category, OrderFilter } from "./orders";
+import type { SegmentedOption } from "../../Segmented";
 
 export const ORDER_OPTIONS: ReadonlyArray<SegmentedOption<OrderFilter>> = [
 	{ value: "no-hold", label: "No hold" },
