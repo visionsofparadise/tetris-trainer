@@ -15,40 +15,27 @@ import {
 } from "@tetris-trainer/game";
 import { createMutableState } from "opshot";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLocalSearch } from "../../utils/localSearch";
 import { searchStateOf } from "../../utils/searchStateOf";
-import { drillCallbacks, drillPolicy } from "../../utils/drillAdapter";
 import { continueDrill } from "../../utils/drillRecovery";
 import { createDrillSession, dealDrill, retryMistake, type DrillLock } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
-import { FINESSE_DRILL, FINESSE_STAGES, startFinesse, type FinesseStageId } from "./finesseDrill";
+import { dealFinesse, finesseCallbacks, FINESSE_POLICY, judgeFinesse, startFinesse } from "./finesseDrill";
 import { routeScript } from "./routeScript";
 import { FINESSE_SLIDES } from "./slides";
 import { FINESSE_TARGETS, pieceSetup, targetPlacement } from "./targets";
-import type { JudgeContext } from "../../models/Drill";
+import { finesseWatch } from "./watch";
 import type { Player } from "../../models/Player";
+import type { FinesseStageId } from "./stages";
 
 const PLAYER = playerOf(DEFAULT_CONFIG);
 
-const JUDGE: JudgeContext = { player: PLAYER, search: createLocalSearch() };
-
-const CALLBACKS = drillCallbacks(FINESSE_DRILL, JUDGE);
-
-const POLICY = drillPolicy(FINESSE_DRILL);
+const CALLBACKS = finesseCallbacks(PLAYER);
 
 const NO_180: Player = { ...PLAYER, allow180: false };
 
 const DAS_HOLD = DEFAULT_CONFIG.handling.das + 10 * DEFAULT_CONFIG.handling.arr + 2;
 
 const FRAME_LIMIT = 600;
-
-const stageOf = (id: FinesseStageId) => {
-	const stage = FINESSE_STAGES.find((candidate) => candidate.id === id);
-
-	if (!stage) throw new Error(`No ${id} stage`);
-
-	return stage;
-};
 
 const at = (mino: PieceTarget["mino"], orientation: PieceTarget["orientation"], column: number): PieceTarget => ({
 	mino,
@@ -88,8 +75,8 @@ const lockOn = (game: Game, event: PlaceEvent): DrillLock => ({
 });
 
 const judged = async (stage: FinesseStageId, target: PieceTarget, play: (game: Game) => void) => {
-	const state = { ...FINESSE_DRILL.start(stageOf(stage), SEED), target };
-	const { game, state: dealt } = FINESSE_DRILL.deal(state, PLAYER, "same");
+	const state = { ...startFinesse(stage, SEED), target };
+	const { game, state: dealt } = dealFinesse(state, PLAYER, "same");
 	const before = searchStateOf(game);
 	let lock: DrillLock | null = null;
 
@@ -98,13 +85,13 @@ const judged = async (stage: FinesseStageId, target: PieceTarget, play: (game: G
 
 	if (lock === null) throw new Error("The piece never locked");
 
-	return (await FINESSE_DRILL.judge(dealt, lock, JUDGE)).verdict;
+	return judgeFinesse(dealt, lock, PLAYER);
 };
 
-const kindOf = async (judgement: ReturnType<typeof judged>): Promise<string> => {
-	const verdict = await judgement;
+const kindOf = async (judging: ReturnType<typeof judged>): Promise<string> => {
+	const judgement = await judging;
 
-	return verdict.ok ? "pass" : verdict.kind;
+	return judgement.ok ? "pass" : judgement.mistake.kind;
 };
 
 const placeOn = (target: PieceTarget): PlaceEvent => {
@@ -153,38 +140,37 @@ describe("Finesse", () => {
 			results: Array.from({ length: 20 }, () => ({ mino: Mino.O as const, ok: true })),
 		};
 
-		expect(FINESSE_DRILL.deal(unlocked, PLAYER, "next").state.target.mino).toBe(Mino.I);
+		expect(dealFinesse(unlocked, PLAYER, "next").state.target.mino).toBe(Mino.I);
 	});
 
-	it("re-deals the same target for the same round and draws a new one for the next", async () => {
+	it("re-deals the same target for the same round and draws a new one for the next", () => {
 		const start = { ...startFinesse("mixed", SEED), target: T_FLAT };
-		const { game, state: again } = FINESSE_DRILL.deal(start, PLAYER, "same");
-		const { verdict, next } = await FINESSE_DRILL.judge(again, lockOn(game, placeOn(T_FLAT)), JUDGE);
-		const drawn = FINESSE_DRILL.deal(next, PLAYER, "next").state;
+		const { game, state: again } = dealFinesse(start, PLAYER, "same");
+		const { ok, next } = judgeFinesse(again, lockOn(game, placeOn(T_FLAT)), PLAYER);
+		const drawn = dealFinesse(next, PLAYER, "next").state;
 
 		expect(again).toEqual(start);
-		expect(verdict).toEqual({ ok: true });
+		expect(ok).toBe(true);
 		expect(next.results).toEqual([{ mino: Mino.T, ok: true }]);
 		expect(drawn.seed).not.toBe(start.seed);
 		expect(drawn.results).toEqual(next.results);
 	});
 
-	it("records a wrong spot", async () => {
+	it("records a wrong spot", () => {
 		const start = { ...startFinesse("cells", SEED), target: T_FLAT };
-		const { game } = FINESSE_DRILL.deal(start, PLAYER, "same");
-		const { verdict, next } = await FINESSE_DRILL.judge(
-			start,
-			lockOn(game, placeOn({ ...T_FLAT, column: 4 })),
-			JUDGE,
-		);
+		const { game } = dealFinesse(start, PLAYER, "same");
+		const judgement = judgeFinesse(start, lockOn(game, placeOn({ ...T_FLAT, column: 4 })), PLAYER);
 
-		expect(verdict).toMatchObject({ ok: false, kind: "wrong-spot", best: targetPlacement(T_FLAT) });
-		expect(next.results).toEqual([{ mino: Mino.T, ok: false }]);
+		expect(judgement).toMatchObject({
+			ok: false,
+			mistake: { kind: "wrong-spot", best: targetPlacement(T_FLAT) },
+		});
+		expect(judgement.next.results).toEqual([{ mino: Mino.T, ok: false }]);
 	});
 
 	it("drops the piece by gravity only in the gravity stage", () => {
 		const fallen = (stage: FinesseStageId): boolean => {
-			const { game } = FINESSE_DRILL.deal({ ...startFinesse(stage, SEED), target: T_FLAT }, PLAYER, "same");
+			const { game } = dealFinesse({ ...startFinesse(stage, SEED), target: T_FLAT }, PLAYER, "same");
 			const spawned = lowestRow(game);
 
 			game.step(60);
@@ -340,7 +326,7 @@ describe("Finesse", () => {
 
 		playKeys(session.game, wrong);
 		await settle();
-		continueDrill(session, CALLBACKS, POLICY);
+		continueDrill(session, CALLBACKS, FINESSE_POLICY);
 
 		expect(session.state.seed).not.toBe(seed);
 		expect(session.state.results).toEqual([
@@ -370,7 +356,7 @@ describe("Finesse", () => {
 		expect(session.status).toBe("mistake");
 		expect(session.state.results.at(-1)?.ok).toBe(false);
 
-		continueDrill(session, CALLBACKS, POLICY);
+		continueDrill(session, CALLBACKS, FINESSE_POLICY);
 
 		expect(session.status).toBe("playing");
 		expect(session.state.results).toEqual([]);
@@ -383,17 +369,14 @@ describe("Finesse", () => {
 
 		vi.spyOn(Math, "random").mockReturnValue((gapJ + 0.5) / FINESSE_TARGETS.length);
 
-		const round = FINESSE_DRILL.watch?.(PLAYER, JUDGE.search, 0);
-
-		if (!round) throw new Error("Finesse has a Watch section");
-
-		const { steps, line } = await round.play(searchStateOf(round.game), new AbortController().signal);
-		const event = placeBy(round.game, steps);
+		const { round, game, play } = finesseWatch(PLAYER);
+		const { steps, line } = await play(searchStateOf(game), new AbortController().signal);
+		const event = placeBy(game, steps);
 
 		expect(line).toBeNull();
 
 		expect(cellsKey(event.cells)).toBe(cellsKey(placementCells(targetPlacement(at(Mino.J, "right", 1)))));
-		expect(round.narration).toEqual(["DAS to the wall", "The gap rule", "Rotate toward travel"]);
+		expect(round.rules).toEqual(["DAS to the wall", "The gap rule", "Rotate toward travel"]);
 	});
 
 	it("plays every slide's demo onto its target, with and without a 180 key", () => {

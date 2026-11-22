@@ -1,10 +1,11 @@
 import { DEMO_HANDLING, type Game, LIVE_BUDGET, type Move, type Mover } from "@tetris-trainer/game";
+import { randomSeed } from "../../utils/randomSeed";
 import { emptyOpening, openingGame } from "./boards";
-import { wellOverlays } from "./overlays";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, wellsRules, WELLS_GRAVITY } from "./rules";
 import { wellStage, type WellStage } from "./stages";
-import type { DealWatch } from "../../models/Drill";
+import type { SearchClient } from "../../../../../../models/SearchClient";
+import type { WatchDeal } from "../../utils/drillWatch";
 
 const WATCH_LOCKS = 30;
 
@@ -12,11 +13,7 @@ const THINK_MS = 300;
 
 const QUAD_LINES = 4;
 
-const SEED_RANGE = 2147483646;
-
 const WATCH_MOVER: Mover = { handling: DEMO_HANDLING, gravity: WELLS_GRAVITY };
-
-const NO_NARRATION: ReadonlyArray<string> = [];
 
 const thinking = (signal: AbortSignal): Promise<void> =>
 	new Promise((resolve, reject) => {
@@ -33,7 +30,7 @@ const thinking = (signal: AbortSignal): Promise<void> =>
 		else signal.addEventListener("abort", stop, { once: true });
 	});
 
-const watchStage = (round: number): WellStage => wellStage(round % 2 === 0 ? "nine-zero" : "six-three");
+const watchStage = (count: number): WellStage => wellStage(count % 2 === 0 ? "nine-zero" : "six-three");
 
 const sideOf = (stage: WellStage, { cells, lines }: Move): string => {
 	if (lines === QUAD_LINES) return "Quad";
@@ -48,16 +45,14 @@ const watchLine = (stage: WellStage, move: Move): string =>
 
 export const watchGame = (seed: number): Game => openingGame(emptyOpening(seed), DEMO_HANDLING);
 
-export const wellsWatch: DealWatch = (_player, search, round) => {
-	const stage = watchStage(round);
+export const wellsWatch = (search: SearchClient, count: number): WatchDeal<WellStage> => {
+	const stage = watchStage(count);
 	const goal = goalOf(stage);
 
 	return {
-		game: watchGame(1 + Math.floor(Math.random() * SEED_RANGE)),
+		round: stage,
+		game: watchGame(randomSeed()),
 		locks: WATCH_LOCKS,
-		marks: [],
-		overlays: (board) => wellOverlays(stage, board),
-		narration: NO_NARRATION,
 		play: async (spawn, signal) => {
 			await thinking(signal);
 

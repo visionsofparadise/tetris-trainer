@@ -3,7 +3,6 @@ import { createMutableState } from "opshot";
 import { describe, expect, it, vi } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
 import { searchStateOf } from "../../utils/searchStateOf";
-import { drillCallbacks, drillPolicy, watchDeal } from "../../utils/drillAdapter";
 import { continueDrill } from "../../utils/drillRecovery";
 import { createDrillSession, dealDrill, type DrillSession } from "../../utils/drillSession";
 import { createDrillWatch, dealDrillWatch, stopDrillWatch } from "../../utils/drillWatch";
@@ -16,15 +15,16 @@ import { goalOf, moverOf, wellsRules } from "./rules";
 import { WELLS_SLIDES } from "./slides";
 import { wellStage, type WellStageId } from "./stages";
 import { playAsUser } from "./userPlay";
-import { startWells, WELLS_DRILL, type WellsState } from "./wellsDrill";
+import { startWells, wellsCallbacks, wellsPolicy, type WellsState } from "./wellsDrill";
 import { wellsWatch } from "./watch";
-import type { JudgeContext, WatchRound } from "../../models/Drill";
+import type { WellsContext } from "./judge";
+import type { WellStage } from "./stages";
 
-const JUDGE: JudgeContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
+const JUDGE: WellsContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
 
-const CALLBACKS = drillCallbacks(WELLS_DRILL, JUDGE);
+const CALLBACKS = wellsCallbacks(JUDGE);
 
-const POLICY = drillPolicy(WELLS_DRILL);
+const POLICY = wellsPolicy();
 
 const RULE_KINDS = ["well-blocked", "wrong-side", "non-quad-clear"];
 
@@ -115,9 +115,9 @@ describe("Column wells lesson", () => {
 	});
 
 	it("plays a Watch round and narrates each piece's side", async () => {
-		const session = createDrillWatch<WatchRound>();
+		const session = createDrillWatch<WellStage>();
 
-		dealDrillWatch(session, watchDeal({ ...wellsWatch(JUDGE.player, JUDGE.search, 0), locks: WATCH_LOCKS }));
+		dealDrillWatch(session, { ...wellsWatch(JUDGE.search, 0), locks: WATCH_LOCKS });
 
 		for (let frame = 0; frame < FRAME_LIMIT && !session.isDone; frame++) {
 			session.game.step();
@@ -131,9 +131,9 @@ describe("Column wells lesson", () => {
 
 	it("stops a Watch round's thinking and search once the round is stopped", async () => {
 		const quadReady = vi.fn(JUDGE.search.quadReady);
-		const session = createDrillWatch<WatchRound>();
+		const session = createDrillWatch<WellStage>();
 
-		dealDrillWatch(session, watchDeal(wellsWatch(JUDGE.player, { ...JUDGE.search, quadReady }, 0)));
+		dealDrillWatch(session, wellsWatch({ ...JUDGE.search, quadReady }, 0));
 		stopDrillWatch(session);
 		await new Promise((resolve) => setTimeout(resolve, 400));
 

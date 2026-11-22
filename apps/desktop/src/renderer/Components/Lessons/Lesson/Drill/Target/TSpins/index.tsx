@@ -1,19 +1,19 @@
 import { BoardSlides } from "../../../BoardSlides";
-import { DrillLesson } from "../../DrillLesson";
-import { targetDrill } from "../utils/targetDrill";
+import { TargetPractice } from "../TargetPractice";
+import { TargetWatch } from "../TargetWatch";
 import { T_SPIN_SLIDES } from "./utils/slides";
 import { T_SPIN_STAGES } from "./utils/stages";
 import type { LessonScreenProps } from "../../../../../../models/Lesson";
+import type { FamilyId } from "../utils/families";
 
-const DRILL = targetDrill({ stages: T_SPIN_STAGES, watch: ["tsd", "tss", "mini", "tst"] });
+const WATCH_FAMILIES: ReadonlyArray<FamilyId> = ["tsd", "tss", "mini", "tst"];
 
 export function TSpins(screen: LessonScreenProps) {
-	return (
-		<DrillLesson
-			drill={DRILL}
-			showNext={false}
-			learn={<BoardSlides slides={T_SPIN_SLIDES} {...screen} />}
-			{...screen}
-		/>
-	);
+	const { id } = screen.section;
+
+	if (id === "learn") return <BoardSlides slides={T_SPIN_SLIDES} {...screen} />;
+
+	if (id === "watch") return <TargetWatch families={WATCH_FAMILIES} {...screen} />;
+
+	return <TargetPractice stages={T_SPIN_STAGES} {...screen} />;
 }

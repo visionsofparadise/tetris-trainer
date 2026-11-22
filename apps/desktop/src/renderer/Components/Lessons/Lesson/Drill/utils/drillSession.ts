@@ -16,7 +16,7 @@ import type { DrillMistake } from "../models/DrillMistake";
 
 export type DrillRound = "same" | "next";
 
-type DrillOwner = "user" | "demo";
+export type DrillOwner = "user" | "demo";
 
 export interface DrillLock {
 	readonly event: PlaceEvent;

@@ -13,19 +13,17 @@ import { createMutableState } from "opshot";
 import { describe, expect, it } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
 import { searchStateOf } from "../../utils/searchStateOf";
-import { drillCallbacks } from "../../utils/drillAdapter";
 import { createDrillSession, dealDrill } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
 import { openingGame, type WellsOpening } from "./boards";
 import { DEV_BOARDS, devOpening, type DevBoardName } from "./devBoards";
-import { callLock, type WellsCall } from "./judge";
+import { callLock, type WellsCall, type WellsContext } from "./judge";
 import { moverOf, THREE_SIDE } from "./rules";
 import { wellStage, type WellStageId } from "./stages";
 import { playAsUser } from "./userPlay";
-import { startWells, WELLS_DRILL } from "./wellsDrill";
-import type { JudgeContext } from "../../models/Drill";
+import { startWells, wellsCallbacks } from "./wellsDrill";
 
-const JUDGE: JudgeContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
+const JUDGE: WellsContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
 
 const OPEN_RULES = {
 	allow180: true,
@@ -203,7 +201,7 @@ describe("Column wells judge", () => {
 			createDrillSession({ ...startWells(wellStage("three-side"), opening.seed), opening }),
 		);
 
-		dealDrill(session, drillCallbacks(WELLS_DRILL, JUDGE), "same");
+		dealDrill(session, wellsCallbacks(JUDGE), "same");
 
 		expect(session.owner).toBe("demo");
 

@@ -1,5 +1,4 @@
 import { Mino, type Piece } from "@tetris-trainer/game";
-import type { DrillStage } from "../../models/Drill";
 
 export type WellStageId = "nine-zero" | "three-side" | "six-side" | "six-three" | "convert" | "eternal";
 
@@ -7,8 +6,11 @@ type WellLayout = "9-0" | "6-3";
 
 type WellStart = "empty" | "convert" | "eternal";
 
-export interface WellStage extends DrillStage {
+export interface WellStage {
 	readonly id: WellStageId;
+	readonly title: string;
+	readonly goal: string;
+	readonly onMistake: "pause" | "restart";
 	readonly well: number;
 	readonly layout: WellLayout;
 	readonly owned: ReadonlyArray<Piece>;

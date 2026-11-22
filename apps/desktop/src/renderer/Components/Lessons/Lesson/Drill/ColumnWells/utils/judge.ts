@@ -20,9 +20,14 @@ import { isStrictSubset, judgedAlternatives, passingMoves, pickMove, turnOptions
 import { goalOf, isOverCeiling, isWellMove, isWrongSide, moverOf, wellsRules } from "./rules";
 import type { WellStage } from "./stages";
 import type { SearchClient } from "../../../../../../models/SearchClient";
-import type { JudgeContext } from "../../models/Drill";
 import type { DrillMistake } from "../../models/DrillMistake";
+import type { Player } from "../../models/Player";
 import type { DrillLock } from "../../utils/drillSession";
+
+export interface WellsContext {
+	readonly player: Player;
+	readonly search: SearchClient;
+}
 
 export interface Searched {
 	readonly state: SearchState;
@@ -224,7 +229,7 @@ export const callLock = async (
 	stage: WellStage,
 	known: Searched | null,
 	lock: DrillLock,
-	{ player, search }: JudgeContext,
+	{ player, search }: WellsContext,
 ): Promise<WellsCall> => {
 	const { event, before, after } = lock;
 	const { mino } = event.placement;

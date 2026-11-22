@@ -1,21 +1,25 @@
 import { DEFAULT_CONFIG, type PlaceEvent, type ScriptStep } from "@tetris-trainer/game";
 import { createMutableState } from "opshot";
 import { describe, expect, it } from "vitest";
-import { createLocalSearch } from "../../utils/localSearch";
-import { drillCallbacks, drillPolicy, watchDeal } from "../../utils/drillAdapter";
 import { retryDrill } from "../../utils/drillRecovery";
 import { createDrillSession, dealDrill, type DrillSession } from "../../utils/drillSession";
 import { createDrillWatch, dealDrillWatch } from "../../utils/drillWatch";
 import { playerOf } from "../../utils/player";
 import { randomSeed } from "../../utils/randomSeed";
+import { describeTarget } from "./describe";
 import { meetsGoal } from "./goal";
 import { landingOf } from "./judge";
-import { targetDrill, type TargetStage, type TargetState } from "./targetDrill";
-import type { JudgeContext, WatchRound } from "../../models/Drill";
+import {
+	dealTarget,
+	startTarget,
+	targetCallbacks,
+	TARGET_POLICY,
+	type TargetStage,
+	type TargetState,
+} from "./targetDrill";
+import { targetWatch, type TargetWatchRound } from "./watch";
 
 const PLAYER = playerOf(DEFAULT_CONFIG);
-
-const JUDGE: JudgeContext = { player: PLAYER, search: createLocalSearch() };
 
 const FRAME_LIMIT = 900;
 
@@ -39,9 +43,7 @@ const SLIDE: TargetStage = {
 
 const STAGES: ReadonlyArray<TargetStage> = [SPIN, SLIDE];
 
-const DRILL = targetDrill({ stages: STAGES, watch: ["tsd", "tuck"] });
-
-const CALLBACKS = drillCallbacks(DRILL, JUDGE);
+const CALLBACKS = targetCallbacks(PLAYER);
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -51,7 +53,7 @@ interface Described {
 }
 
 const described = (session: DrillSession<TargetState>): Described =>
-	JSON.parse(DRILL.describe(session.state, PLAYER)) as Described;
+	JSON.parse(describeTarget(session.state, PLAYER)) as Described;
 
 const lockKeys = async (session: DrillSession<TargetState>, keys: ReadonlyArray<ScriptStep>) => {
 	const { game } = session;
@@ -66,7 +68,7 @@ const lockKeys = async (session: DrillSession<TargetState>, keys: ReadonlyArray<
 };
 
 const started = (stage: TargetStage): DrillSession<TargetState> => {
-	const session = createMutableState(createDrillSession(DRILL.start(stage, randomSeed())));
+	const session = createMutableState(createDrillSession(startTarget(stage, randomSeed())));
 
 	dealDrill(session, CALLBACKS, "same");
 
@@ -93,11 +95,11 @@ describe("target drill", () => {
 	);
 
 	it("deals a different board each round, also after a seed the generator skips", () => {
-		let state = DRILL.start(SLIDE, 12345);
+		let state = startTarget(SLIDE, 12345);
 		const seen = [state.round.rows.join("/")];
 
 		for (let round = 0; round < 40; round++) {
-			state = DRILL.deal(state, PLAYER, "next").state;
+			state = dealTarget(state, PLAYER, "next").state;
 			seen.push(state.round.rows.join("/"));
 		}
 
@@ -117,7 +119,7 @@ describe("target drill", () => {
 
 		const missed = session.state.round;
 
-		retryDrill(session, CALLBACKS, drillPolicy(DRILL));
+		retryDrill(session, CALLBACKS, TARGET_POLICY);
 
 		expect(session.status).toBe("playing");
 		expect(session.state.round).toBe(missed);
@@ -125,13 +127,10 @@ describe("target drill", () => {
 	});
 
 	it("plays a passing move in Watch", async () => {
-		const watch = createDrillWatch<WatchRound>();
-		const deal = DRILL.watch;
+		const watch = createDrillWatch<TargetWatchRound>();
 		let placed: PlaceEvent | null = null;
 
-		if (!deal) throw new Error("The drill has no Watch");
-
-		dealDrillWatch(watch, watchDeal(deal(PLAYER, JUDGE.search, 0)));
+		dealDrillWatch(watch, targetWatch("tsd"));
 		watch.game.on("place", (event) => (placed = event));
 		await settle();
 

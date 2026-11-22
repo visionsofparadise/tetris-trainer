@@ -1,12 +1,13 @@
-import { LIVE_BUDGET, type ScriptStep, type SearchState } from "@tetris-trainer/game";
+import { LIVE_BUDGET, type Game, type ScriptStep, type SearchState } from "@tetris-trainer/game";
+import { randomSeed } from "../../utils/randomSeed";
 import { nextSeed, openingFor, openingGame, type WellsOpening } from "./boards";
-import { callLock, type Searched } from "./judge";
-import { wellOverlays } from "./overlays";
+import { callLock, type Searched, type WellsContext } from "./judge";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, moverOf, wellsRules } from "./rules";
-import { WELL_STAGES, type WellStage } from "./stages";
-import { wellsWatch } from "./watch";
-import type { Drill, DrillWords, JudgeContext } from "../../models/Drill";
+import type { WellStage } from "./stages";
+import type { Player } from "../../models/Player";
+import type { MistakePolicy } from "../../utils/drillRecovery";
+import type { DrillCallbacks, DrillJudgement, DrillLock, DrillRound } from "../../utils/drillSession";
 
 export interface WellsState {
 	readonly stage: WellStage;
@@ -17,13 +18,7 @@ export interface WellsState {
 	readonly mistakes: number;
 	readonly converted: number;
 	readonly search: Searched | null;
-	readonly passed: boolean;
-	readonly over: boolean;
 }
-
-const WORDS: DrillWords = { next: "Next run", resume: "Continue", why: "Why this placement" };
-
-const NO_MARKS = [] as const;
 
 const roundOf = (stage: WellStage, seed: number, round: number, converted: number): WellsState => ({
 	stage,
@@ -34,20 +29,11 @@ const roundOf = (stage: WellStage, seed: number, round: number, converted: numbe
 	mistakes: 0,
 	converted,
 	search: null,
-	passed: false,
-	over: false,
 });
 
 export const startWells = (stage: WellStage, seed: number): WellsState => roundOf(stage, seed, 0, 0);
 
-export const replayRound = (state: WellsState): WellsState => ({
-	...state,
-	lines: 0,
-	mistakes: 0,
-	search: null,
-	passed: false,
-	over: false,
-});
+export const replayRound = (state: WellsState): WellsState => ({ ...state, lines: 0, mistakes: 0, search: null });
 
 const nextRound = (state: WellsState): WellsState =>
 	roundOf(state.stage, nextSeed(state.seed), state.round + 1, state.converted);
@@ -58,15 +44,45 @@ export const isGoalMet = ({ stage, lines, mistakes }: WellsState, ready: boolean
 	return lines >= stage.lines && (stage.onMistake === "pause" || mistakes === 0);
 };
 
-const progressOf = ({ stage, lines, converted }: WellsState): { readonly label: string; readonly value: string } =>
-	stage.lines === null
-		? { label: "Boards converted", value: String(converted) }
-		: { label: "Lines", value: `${Math.min(lines, stage.lines)} / ${stage.lines}` };
+export const dealWells = (
+	state: WellsState,
+	player: Player,
+	round: DrillRound,
+): { readonly game: Game; readonly state: WellsState } => {
+	const next = round === "next" ? nextRound(state) : replayRound(state);
+
+	return { game: openingGame(next.opening, player.handling), state: next };
+};
+
+const judgeWells = async (
+	state: WellsState,
+	lock: DrillLock,
+	context: WellsContext,
+): Promise<DrillJudgement<WellsState>> => {
+	const call = await callLock(state.stage, state.search, lock, context);
+
+	if (!call.ok)
+		return {
+			ok: false,
+			next: { ...state, mistakes: state.mistakes + 1, search: call.search },
+			mistake: call.mistake,
+		};
+
+	const counted = { ...state, lines: state.lines + lock.event.lines, search: call.search };
+	const isMet = isGoalMet(counted, call.ready);
+
+	return {
+		ok: true,
+		next: { ...counted, converted: counted.converted + (isMet ? 1 : 0) },
+		isRoundOver: isMet,
+		passed: isMet ? state.stage.id : null,
+	};
+};
 
 const delegateKeys = async (
 	state: WellsState,
 	spawn: SearchState,
-	{ player, search }: JudgeContext,
+	{ player, search }: WellsContext,
 ): Promise<ReadonlyArray<ScriptStep>> => {
 	const { stage } = state;
 	const rules = wellsRules(stage, player.allow180, spawn.board);
@@ -77,42 +93,14 @@ const delegateKeys = async (
 	return choiceKeys(chooseMove(spawn, before, stage, rules, mover, false));
 };
 
-export const WELLS_DRILL: Drill<WellsState, WellStage> = {
-	stages: WELL_STAGES,
-	words: WORDS,
-	start: startWells,
-	stageOf: ({ stage }) => stage,
-	deal: (state, player, round) => {
-		const next = round === "next" ? nextRound(state) : replayRound(state);
-
-		return { game: openingGame(next.opening, player.handling), state: next };
-	},
-	judge: async (state, lock, context) => {
-		const call = await callLock(state.stage, state.search, lock, context);
-
-		if (!call.ok)
-			return {
-				verdict: { ok: false, ...call.mistake },
-				next: { ...state, mistakes: state.mistakes + 1, search: call.search },
-			};
-
-		const counted = { ...state, lines: state.lines + lock.event.lines, search: call.search };
-		const passed = isGoalMet(counted, call.ready);
-
-		return {
-			verdict: { ok: true },
-			next: { ...counted, passed, over: passed, converted: counted.converted + (passed ? 1 : 0) },
-		};
-	},
-	isRoundOver: ({ over }) => over,
-	isPassed: ({ passed }) => passed,
-	progress: progressOf,
-	marks: () => NO_MARKS,
-	overlays: ({ stage }, board) => wellOverlays(stage, board),
-	describe: ({ stage, round, opening, lines, mistakes }) =>
-		JSON.stringify({ stage: stage.id, round, seed: opening.seed, lines, mistakes }),
+export const wellsCallbacks = (context: WellsContext, deal = dealWells): DrillCallbacks<WellsState> => ({
+	deal: (state, round) => deal(state, context.player, round),
+	judge: (state, lock) => judgeWells(state, lock, context),
 	owns: ({ stage }, mino) => stage.owned.includes(mino),
-	delegate: delegateKeys,
-	onContinue: "resume",
-	watch: wellsWatch,
-};
+	delegate: (state, spawn) => delegateKeys(state, spawn, context),
+});
+
+export const wellsPolicy = (start = startWells): MistakePolicy<WellsState> => ({
+	restart: ({ stage }) => (stage.onMistake === "restart" ? start(stage, randomSeed()) : null),
+	resumes: true,
+});

@@ -11,10 +11,10 @@ import {
 } from "@tetris-trainer/game";
 import { searchStateOf } from "../../utils/searchStateOf";
 import { openingGame, type WellsOpening } from "./boards";
+import { describeWells } from "./describe";
 import { moverOf } from "./rules";
-import type { WellStage, WellStageId } from "./stages";
-import type { WellsState } from "./wellsDrill";
-import type { Drill } from "../../models/Drill";
+import { dealWells, startWells, type WellsState } from "./wellsDrill";
+import type { WellStageId } from "./stages";
 import type { Player } from "../../models/Player";
 
 export interface DevBoard {
@@ -127,9 +127,24 @@ export const DEV_BOARDS: Readonly<Record<DevBoardName, DevBoard>> = {
 
 const DEV_SEED = 1;
 
-export const devOpening = (dev: DevBoard): WellsOpening => ({ board: dev.board, queue: dev.queue, seed: DEV_SEED });
+const OPENINGS = new WeakMap<DevBoard, WellsOpening>();
+
+export const devOpening = (dev: DevBoard): WellsOpening => {
+	const known = OPENINGS.get(dev);
+
+	if (known) return known;
+
+	const opening: WellsOpening = { board: dev.board, queue: dev.queue, seed: DEV_SEED };
+
+	OPENINGS.set(dev, opening);
+
+	return opening;
+};
 
 const isDevName = (name: string): name is DevBoardName => name in DEV_BOARDS;
+
+export const devBoardNamed = (name: string | null): DevBoard | null =>
+	name !== null && isDevName(name) ? DEV_BOARDS[name] : null;
 
 export const devKeys = (dev: DevBoard, opening: WellsOpening, player: Player): ReadonlyArray<ScriptStep> => {
 	const { board } = searchStateOf(openingGame(opening, player.handling));
@@ -141,32 +156,30 @@ export const devKeys = (dev: DevBoard, opening: WellsOpening, player: Player): R
 	return move?.keys ?? [];
 };
 
-export const withDevBoard = (
-	drill: Drill<WellsState, WellStage>,
-	name: string | null,
-): Drill<WellsState, WellStage> => {
-	if (name === null || !isDevName(name)) return drill;
+const isOn = (dev: DevBoard, { opening }: WellsState): boolean => opening === devOpening(dev);
 
-	const dev = DEV_BOARDS[name];
-	const opening = devOpening(dev);
-	const isDev = (state: WellsState): boolean => state.opening === opening;
+export const devStart =
+	(dev: DevBoard): typeof startWells =>
+	(stage, seed) => {
+		const state = startWells(stage, seed);
 
-	return {
-		...drill,
-		start: (start, seed) => {
-			const state = drill.start(start, seed);
-
-			return start.id === dev.stage ? { ...state, opening } : state;
-		},
-		deal: (state, player, round) => {
-			const dealt = drill.deal(state, player, round);
-
-			return isDev(dealt.state) ? { ...dealt, state: { ...dealt.state, lines: dev.lines ?? 0 } } : dealt;
-		},
-		describe: (state, player) => {
-			const base = JSON.parse(drill.describe(state, player)) as object;
-
-			return JSON.stringify(isDev(state) ? { ...base, play: devKeys(dev, opening, player) } : base);
-		},
+		return stage.id === dev.stage ? { ...state, opening: devOpening(dev) } : state;
 	};
-};
+
+export const devDeal =
+	(dev: DevBoard): typeof dealWells =>
+	(state, player, round) => {
+		const dealt = dealWells(state, player, round);
+
+		return isOn(dev, dealt.state) ? { ...dealt, state: { ...dealt.state, lines: dev.lines ?? 0 } } : dealt;
+	};
+
+export const devDescribe =
+	(dev: DevBoard) =>
+	(state: WellsState, player: Player): string => {
+		const base = describeWells(state);
+
+		if (!isOn(dev, state)) return base;
+
+		return JSON.stringify({ ...(JSON.parse(base) as object), play: devKeys(dev, devOpening(dev), player) });
+	};

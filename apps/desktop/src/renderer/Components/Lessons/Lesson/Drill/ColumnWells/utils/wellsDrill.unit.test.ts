@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { wellStage, type WellStageId } from "./stages";
-import { isGoalMet, replayRound, WELLS_DRILL, type WellsState } from "./wellsDrill";
+import { wellsProgress } from "./progress";
+import { isGoalMet, replayRound, type WellsState } from "./wellsDrill";
 
 const stateOf = (id: WellStageId, lines: number, mistakes: number): WellsState => ({
 	stage: wellStage(id),
@@ -11,8 +12,6 @@ const stateOf = (id: WellStageId, lines: number, mistakes: number): WellsState =
 	mistakes,
 	converted: 1,
 	search: null,
-	passed: false,
-	over: false,
 });
 
 describe("Column wells drill", () => {
@@ -29,14 +28,14 @@ describe("Column wells drill", () => {
 	});
 
 	it("replays a round from its start with the counts cleared", () => {
-		const state = { ...stateOf("six-three", 12, 1), passed: true, over: true };
+		const state = stateOf("six-three", 12, 1);
 
-		expect(replayRound(state)).toEqual({ ...state, lines: 0, mistakes: 0, passed: false, over: false });
+		expect(replayRound(state)).toEqual({ ...state, lines: 0, mistakes: 0 });
 		expect(replayRound(state).opening).toBe(state.opening);
 	});
 
 	it("reads progress as lines, or boards converted in Convert", () => {
-		expect(WELLS_DRILL.progress(stateOf("eternal", 44, 0))).toEqual({ label: "Lines", value: "40 / 40" });
-		expect(WELLS_DRILL.progress(stateOf("convert", 0, 0))).toEqual({ label: "Boards converted", value: "1" });
+		expect(wellsProgress(stateOf("eternal", 44, 0))).toEqual({ label: "Lines", value: "40 / 40" });
+		expect(wellsProgress(stateOf("convert", 0, 0))).toEqual({ label: "Boards converted", value: "1" });
 	});
 });
