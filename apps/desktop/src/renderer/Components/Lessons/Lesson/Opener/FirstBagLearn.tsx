@@ -1,24 +1,24 @@
 import { useCallback } from "react";
 import { Slide } from "../Slide";
 import { SlideDeck } from "../SlideDeck";
-import { LearnDemo } from "./LearnDemo";
+import { FirstBagDemo } from "./FirstBagDemo";
 import type { Build } from "./models/Build";
 import type { PauseControl } from "../../../../hooks/usePause";
 import type { LessonScreenProps } from "../../../../models/Lesson";
 import type { BoardSlide } from "../Slide";
 
-interface OpenerLearnProps extends LessonScreenProps {
+interface FirstBagLearnProps extends LessonScreenProps {
 	readonly build: Build;
 	readonly slides: ReadonlyArray<BoardSlide>;
 }
 
-export function OpenerLearn({ build, slides, ...screen }: OpenerLearnProps) {
+export function FirstBagLearn({ build, slides, ...screen }: FirstBagLearnProps) {
 	const { context } = screen;
 
 	const renderSlide = useCallback(
 		(slide: BoardSlide, pause: PauseControl) =>
 			slide.isLive ? (
-				<LearnDemo build={build} slide={slide} pause={pause} context={context} />
+				<FirstBagDemo build={build} slide={slide} pause={pause} context={context} />
 			) : (
 				<Slide slide={slide} context={context} />
 			),

@@ -1,9 +1,8 @@
-import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useCue } from "../../../../hooks/useCue";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
-import { LabelRow } from "../../../UI/LabelRow";
+import { useAutoDeal } from "../hooks/useAutoDeal";
 import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { NarrationList } from "../NarrationList";
@@ -11,11 +10,11 @@ import { NextButton } from "../NextButton";
 import { Segmented } from "../Segmented";
 import { SpeedSlider } from "../SpeedSlider";
 import { BannerCard, type Banner } from "./BannerCard";
-import { OrderGlyphs } from "./OrderGlyphs";
+import { useBuildWatch, type BuildWatch } from "./hooks/useBuildWatch";
+import { OrderLabel } from "./OrderLabel";
 import { decisionMarks } from "./utils/decisionMarks";
-import { CATEGORY_SHORT_LABELS, ORDER_OPTIONS } from "./utils/orderOptions";
+import { ORDER_OPTIONS } from "./utils/orderOptions";
 import { impossibleReason } from "./utils/planner";
-import { dealWatch, initialWatch, setWatchFilter, setWatchSpeed, type WatchSession } from "./utils/watchSession";
 import type { Build } from "./models/Build";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
@@ -27,11 +26,7 @@ const WATCH_HINTS = [PAUSE_HINT];
 
 const IMPOSSIBLE_READ_DELAY_MS = 5000;
 
-interface WatchViewProps {
-	readonly session: WatchSession;
-	readonly onDeal: () => void;
-	readonly onFilter: (filter: WatchSession["filter"]) => void;
-	readonly onSpeed: (speed: number) => void;
+interface WatchViewProps extends BuildWatch {
 	readonly build: Build;
 	readonly name: string;
 	readonly lesson: Lesson;
@@ -47,13 +42,7 @@ const WatchView = scope<WatchViewProps>(
 
 		useCue(context.sound, "success", clears);
 
-		useEffect(() => {
-			if (!isDone) return;
-
-			const timeout = setTimeout(onDeal, IMPOSSIBLE_READ_DELAY_MS);
-
-			return () => clearTimeout(timeout);
-		}, [isDone, round, onDeal]);
+		useAutoDeal(isDone, round, onDeal, IMPOSSIBLE_READ_DELAY_MS);
 
 		const pause = usePause(context);
 		const marks = decisionMarks(current);
@@ -81,11 +70,7 @@ const WatchView = scope<WatchViewProps>(
 							<Segmented label="Orders" options={ORDER_OPTIONS} value={session.filter} onChange={onFilter} />
 							<SpeedSlider steps={SPEED_STEPS} value={session.speed} onChange={onSpeed} />
 						</div>
-						<LabelRow
-							label={`Order · ${CATEGORY_SHORT_LABELS[category]}`}
-							detail={<OrderGlyphs order={order} />}
-							tone={category === "impossible" ? "pink" : "lime"}
-						/>
+						<OrderLabel category={category} order={order} />
 						<NarrationList lines={reasons} current={index} />
 						<NextButton label="New order" onClick={onDeal} />
 					</>
@@ -106,35 +91,20 @@ const WatchView = scope<WatchViewProps>(
 	},
 );
 
-interface OpenerWatchProps extends LessonScreenProps {
+interface FirstBagWatchProps extends LessonScreenProps {
 	readonly build: Build;
 	readonly name: string;
 }
 
-export function OpenerWatch({ build, name, lesson, view, onNavigate, context }: OpenerWatchProps) {
-	const [session] = useState(() => {
-		const created = createMutableState<WatchSession>(initialWatch(build));
-
-		dealWatch(created, build);
-
-		return created;
-	});
-
-	const handleDeal = useCallback(() => dealWatch(session, build), [session, build]);
-
-	const handleFilter = useCallback(
-		(filter: WatchSession["filter"]) => setWatchFilter(session, build, filter),
-		[session, build],
-	);
-
-	const handleSpeed = useCallback((speed: number) => setWatchSpeed(session, speed), [session]);
+export function FirstBagWatch({ build, name, lesson, view, onNavigate, context }: FirstBagWatchProps) {
+	const { session, onDeal, onFilter, onSpeed } = useBuildWatch(build);
 
 	return (
 		<WatchView
 			session={session}
-			onDeal={handleDeal}
-			onFilter={handleFilter}
-			onSpeed={handleSpeed}
+			onDeal={onDeal}
+			onFilter={onFilter}
+			onSpeed={onSpeed}
 			build={build}
 			name={name}
 			lesson={lesson}

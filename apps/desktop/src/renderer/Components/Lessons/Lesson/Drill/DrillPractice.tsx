@@ -9,9 +9,10 @@ import { IconButton, PrimaryIconButton } from "../../../UI/IconButton";
 import { ArrowIcon, CheckIcon, PreviousIcon, ReplayIcon } from "../../../UI/Icons";
 import { LabelRow } from "../../../UI/LabelRow";
 import { usePracticeInput } from "../hooks/usePracticeInput";
+import { useResuming } from "../hooks/useResuming";
 import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
-import { Segmented, type SegmentedOption } from "../Segmented";
+import { StagePicker } from "../StagePicker";
 import { mistakeCardMarks } from "../utils/mistakeCard";
 import { drillNotes } from "./utils/drillNotes";
 import {
@@ -30,6 +31,7 @@ import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";
 import type { BoardOverlay } from "../../../Play/Board";
+import type { SegmentedOption } from "../Segmented";
 
 const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];
 
@@ -64,7 +66,6 @@ function PracticeView<S, T extends DrillStage>({
 	const isRestart = stage.onMistake === "restart";
 	const progress = drill.progress(state);
 	const pause = usePause(context);
-	const { resume } = pause;
 
 	const stageOptions = useMemo(
 		(): ReadonlyArray<SegmentedOption<string>> => drill.stages.map(({ id, title }) => ({ value: id, label: title })),
@@ -78,23 +79,9 @@ function PracticeView<S, T extends DrillStage>({
 		[mistake, drill, state, board],
 	);
 
-	const handleRetry = useCallback(() => {
-		resume();
-		onRetry();
-	}, [resume, onRetry]);
-
-	const handleContinue = useCallback(() => {
-		resume();
-		onContinue();
-	}, [resume, onContinue]);
-
-	const handleStage = useCallback(
-		(id: string) => {
-			resume();
-			onStage(id);
-		},
-		[resume, onStage],
-	);
+	const handleRetry = useResuming(pause, onRetry);
+	const handleContinue = useResuming(pause, onContinue);
+	const handleStage = useResuming(pause, onStage);
 
 	usePracticeInput(
 		{ game, isMistake, isPaused: pause.isPaused, clears, onRetry: handleRetry, onContinue: handleContinue },
@@ -130,10 +117,7 @@ function PracticeView<S, T extends DrillStage>({
 			hints={hints}
 			panel={
 				<>
-					<div className="flex flex-col gap-4">
-						<Segmented label="Stage" options={stageOptions} value={stage.id} onChange={handleStage} />
-						<p className="text-sm leading-snug text-muted">{stage.goal}</p>
-					</div>
+					<StagePicker options={stageOptions} value={stage.id} goal={stage.goal} onChange={handleStage} />
 					<div className="flex flex-col gap-4">
 						<LabelRow
 							label={<PieceText text={progress.label} />}

@@ -3,6 +3,7 @@ import { scope } from "opshot/react";
 import { useCallback, useEffect, useState } from "react";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
 import { LabelRow } from "../../../UI/LabelRow";
+import { useAutoDeal } from "../hooks/useAutoDeal";
 import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { NarrationList } from "../NarrationList";
@@ -46,13 +47,7 @@ const WatchView = scope<WatchViewProps>(
 		const pause = usePause(context);
 		const { isPaused } = pause;
 
-		useEffect(() => {
-			if (!isDone || isPaused) return;
-
-			const timeout = setTimeout(onDeal, NEXT_ROUND_DELAY_MS);
-
-			return () => clearTimeout(timeout);
-		}, [isDone, isPaused, round, onDeal]);
+		useAutoDeal(isDone && !isPaused, round, onDeal, NEXT_ROUND_DELAY_MS);
 
 		return (
 			<LessonShell

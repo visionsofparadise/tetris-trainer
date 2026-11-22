@@ -12,3 +12,9 @@ export const CATEGORY_SHORT_LABELS: Record<Category, string> = {
 	hold: "Needs hold",
 	impossible: "Impossible",
 };
+
+export const ORDER_GOALS: Record<OrderFilter, string> = {
+	"no-hold": "Every order can be built by placing each piece as it comes.",
+	"with-hold": "Some orders need hold somewhere to be built.",
+	mixed: "Some orders can't be built. Press Impossible before your first piece when you spot one.",
+};

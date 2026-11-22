@@ -1,29 +1,29 @@
-import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useCue } from "../../../../hooks/useCue";
 import { Board } from "../../../Play/Board";
 import { BoardNotes } from "../BoardNotes";
 import { SuccessFlash } from "../SuccessFlash";
 import { slideNotes } from "../utils/slideNotes";
-import { dealWatch, initialWatch, type WatchSession } from "./utils/watchSession";
-import type { Build } from "./models/Build";
-import type { OrderFilter } from "./utils/orders";
-import type { PauseControl } from "../../../../hooks/usePause";
-import type { AppContext } from "../../../../models/AppContext";
+import { useBuildWatch } from "./hooks/useBuildWatch";
 import type { BoardNote } from "../BoardNotes";
 import type { BoardSlide } from "../Slide";
+import type { Build } from "./models/Build";
+import type { OrderFilter } from "./utils/orders";
+import type { WatchSession } from "./utils/watchSession";
+import type { PauseControl } from "../../../../hooks/usePause";
+import type { AppContext } from "../../../../models/AppContext";
 
 const DEMO_POOL: OrderFilter = "with-hold";
 
-interface LearnDemoViewProps {
+interface FirstBagDemoViewProps {
 	readonly session: WatchSession;
 	readonly notes: ReadonlyArray<BoardNote>;
 	readonly pause: PauseControl;
 	readonly context: AppContext;
 }
 
-const LearnDemoView = scope<LearnDemoViewProps>(({ session, notes, pause, context }) => {
+const FirstBagDemoView = scope<FirstBagDemoViewProps>(({ session, notes, pause, context }) => {
 	useCue(context.sound, "success", session.clears);
 
 	return (
@@ -34,24 +34,17 @@ const LearnDemoView = scope<LearnDemoViewProps>(({ session, notes, pause, contex
 	);
 });
 
-interface LearnDemoProps {
+interface FirstBagDemoProps {
 	readonly build: Build;
 	readonly slide: BoardSlide;
 	readonly pause: PauseControl;
 	readonly context: AppContext;
 }
 
-export function LearnDemo({ build, slide, pause, context }: LearnDemoProps) {
+export function FirstBagDemo({ build, slide, pause, context }: FirstBagDemoProps) {
 	const notes = useMemo(() => slideNotes(slide), [slide]);
 
-	const [session] = useState(() => {
-		const created = createMutableState<WatchSession>(initialWatch(build));
+	const { session } = useBuildWatch(build, DEMO_POOL);
 
-		created.filter = DEMO_POOL;
-		dealWatch(created, build);
-
-		return created;
-	});
-
-	return <LearnDemoView session={session} notes={notes} pause={pause} context={context} />;
+	return <FirstBagDemoView session={session} notes={notes} pause={pause} context={context} />;
 }

@@ -1,33 +1,24 @@
-import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
 import { keyLabel } from "../../../../utils/keyLabel";
 import { retryHints } from "../../../../utils/retryHints";
-import { IconButton, PrimaryIconButton } from "../../../UI/IconButton";
-import { ArrowIcon, CrossIcon, PreviousIcon, ReplayIcon } from "../../../UI/Icons";
 import { LabelRow } from "../../../UI/LabelRow";
 import { usePracticeInput } from "../hooks/usePracticeInput";
+import { useResuming } from "../hooks/useResuming";
 import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { Segmented, type SegmentedOption } from "../Segmented";
+import { StagePicker } from "../StagePicker";
+import { useBuildPractice, type BuildPractice } from "./hooks/useBuildPractice";
 import { useKeyPress } from "./hooks/useKeyPress";
+import { OrderControls } from "./OrderControls";
 import { ProgressSegments } from "./ProgressSegments";
 import { decisionMarks, NO_MARKS } from "./utils/decisionMarks";
 import { mistakeMarks, mistakeNotes } from "./utils/mistakeNotes";
-import { ORDER_OPTIONS } from "./utils/orderOptions";
+import { ORDER_GOALS, ORDER_OPTIONS } from "./utils/orderOptions";
 import { pieceCount, placedCount, plan } from "./utils/planner";
-import {
-	dealPractice,
-	declareImpossible,
-	initialPractice,
-	restartOrder,
-	retryMistake,
-	setPracticeFilter,
-	type PracticeSession,
-} from "./utils/practiceSession";
 import type { Build } from "./models/Build";
-import type { OrderFilter } from "./utils/orders";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";
@@ -41,19 +32,7 @@ const GUIDE_OPTIONS: ReadonlyArray<SegmentedOption<Guide>> = [
 	{ value: "on", label: "On" },
 ];
 
-const STAGE_TEXT: Record<OrderFilter, string> = {
-	"no-hold": "Every order can be built by placing each piece as it comes.",
-	"with-hold": "Some orders need hold somewhere to be built.",
-	mixed: "Some orders can't be built. Press Impossible before your first piece when you spot one.",
-};
-
-interface PracticeViewProps {
-	readonly session: PracticeSession;
-	readonly onDeal: () => void;
-	readonly onFilter: (filter: OrderFilter) => void;
-	readonly onRetry: () => void;
-	readonly onRestart: () => void;
-	readonly onImpossible: () => void;
+interface PracticeViewProps extends BuildPractice {
 	readonly build: Build;
 	readonly lesson: Lesson;
 	readonly view: View;
@@ -70,7 +49,6 @@ const PracticeView = scope<PracticeViewProps>(
 		const isMistake = status === "mistake";
 		const canCallImpossible = status === "playing" && filter === "mixed";
 		const pause = usePause(context);
-		const { resume } = pause;
 		const [guide, setGuide] = useState<Guide>("off");
 
 		const guideMarks = useMemo(
@@ -78,20 +56,9 @@ const PracticeView = scope<PracticeViewProps>(
 			[guide, status, build, session.state],
 		);
 
-		const handleDeal = useCallback(() => {
-			resume();
-			onDeal();
-		}, [resume, onDeal]);
-
-		const handleRestart = useCallback(() => {
-			resume();
-			onRestart();
-		}, [resume, onRestart]);
-
-		const handleRetry = useCallback(() => {
-			resume();
-			onRetry();
-		}, [resume, onRetry]);
+		const handleDeal = useResuming(pause, onDeal);
+		const handleRestart = useResuming(pause, onRestart);
+		const handleRetry = useResuming(pause, onRetry);
 
 		const notes = useMemo(() => (mistake ? mistakeNotes(mistake) : null), [mistake]);
 		const mistakeBoardMarks = useMemo(() => (mistake ? mistakeMarks(mistake) : null), [mistake]);
@@ -124,38 +91,21 @@ const PracticeView = scope<PracticeViewProps>(
 				]}
 				panel={
 					<>
-						<div className="flex flex-col gap-4">
-							<Segmented label="Stage" options={ORDER_OPTIONS} value={filter} onChange={onFilter} />
-							<p className="text-sm leading-snug text-muted">{STAGE_TEXT[filter]}</p>
+						<StagePicker options={ORDER_OPTIONS} value={filter} goal={ORDER_GOALS[filter]} onChange={onFilter}>
 							<Segmented label="Guide" options={GUIDE_OPTIONS} value={guide} onChange={setGuide} />
-						</div>
+						</StagePicker>
 						<div className="flex flex-col gap-4">
 							<LabelRow label="Progress" detail={`${placed} / ${pieces}`} tone={isMistake ? "pink" : "lime"} />
 							<ProgressSegments total={pieces} done={placed} label="Pieces placed" isFailed={isMistake} />
 						</div>
-						<div className="mt-auto flex justify-between gap-2">
-							<div className="flex gap-2">
-								<IconButton label="Restart the order" onClick={handleRestart}>
-									<ReplayIcon size={22} />
-								</IconButton>
-								{isMistake && (
-									<PrimaryIconButton label="Retry from the mistake" onClick={handleRetry}>
-										<PreviousIcon size={22} />
-									</PrimaryIconButton>
-								)}
-							</div>
-							<div className="flex gap-2">
-								{canCallImpossible && (
-									<button className="button-primary" type="button" onClick={onImpossible}>
-										<CrossIcon />
-										Impossible
-									</button>
-								)}
-								<IconButton label="New order" onClick={handleDeal}>
-									<ArrowIcon size={22} />
-								</IconButton>
-							</div>
-						</div>
+						<OrderControls
+							isMistake={isMistake}
+							canCallImpossible={canCallImpossible}
+							onRestart={handleRestart}
+							onRetry={handleRetry}
+							onImpossible={onImpossible}
+							onDeal={handleDeal}
+						/>
 					</>
 				}
 			>
@@ -173,51 +123,21 @@ const PracticeView = scope<PracticeViewProps>(
 	},
 );
 
-interface OpenerPracticeProps extends LessonScreenProps {
+interface FirstBagPracticeProps extends LessonScreenProps {
 	readonly build: Build;
 }
 
-export function OpenerPractice({ build, lesson, view, onNavigate, context }: OpenerPracticeProps) {
-	const { settings } = context;
-
-	const [session] = useState(() => {
-		const created = createMutableState<PracticeSession>(initialPractice(build, settings.config.handling));
-
-		dealPractice(created, build, settings.config.handling);
-
-		return created;
-	});
-
-	const handleDeal = useCallback(
-		() => dealPractice(session, build, settings.config.handling),
-		[session, build, settings],
-	);
-
-	const handleFilter = useCallback(
-		(filter: OrderFilter) => setPracticeFilter(session, build, settings.config.handling, filter),
-		[session, build, settings],
-	);
-
-	const handleRetry = useCallback(() => {
-		if (session.status === "mistake") retryMistake(session);
-		else restartOrder(session);
-	}, [session]);
-
-	const handleRestart = useCallback(() => restartOrder(session), [session]);
-
-	const handleImpossible = useCallback(
-		() => declareImpossible(session, build, settings.config.handling),
-		[session, build, settings],
-	);
+export function FirstBagPractice({ build, lesson, view, onNavigate, context }: FirstBagPracticeProps) {
+	const { session, onDeal, onFilter, onRetry, onRestart, onImpossible } = useBuildPractice(build, context);
 
 	return (
 		<PracticeView
 			session={session}
-			onDeal={handleDeal}
-			onFilter={handleFilter}
-			onRetry={handleRetry}
-			onRestart={handleRestart}
-			onImpossible={handleImpossible}
+			onDeal={onDeal}
+			onFilter={onFilter}
+			onRetry={onRetry}
+			onRestart={onRestart}
+			onImpossible={onImpossible}
 			build={build}
 			lesson={lesson}
 			view={view}
