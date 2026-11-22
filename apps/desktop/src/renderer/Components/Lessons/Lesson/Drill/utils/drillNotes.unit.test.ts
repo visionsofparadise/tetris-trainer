@@ -1,7 +1,7 @@
 import { DEFAULT_CONFIG, Mino, type Block, type Placement } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
 import { drillNotes } from "./drillNotes";
-import type { DrillMistake } from "../models/Drill";
+import type { DrillMistake } from "../models/DrillMistake";
 
 const T_TARGET: Placement = { mino: Mino.T, orientation: "spawn", column: 0, row: 0 };
 

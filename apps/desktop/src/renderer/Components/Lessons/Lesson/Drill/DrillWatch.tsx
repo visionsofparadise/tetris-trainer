@@ -1,6 +1,6 @@
 import { createMutableState } from "opshot";
 import { scope } from "opshot/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PAUSE_HINT, usePause } from "../../../../hooks/usePause";
 import { LabelRow } from "../../../UI/LabelRow";
 import { useAutoDeal } from "../hooks/useAutoDeal";
@@ -9,19 +9,25 @@ import { LessonShell } from "../LessonShell";
 import { NarrationList } from "../NarrationList";
 import { NextButton } from "../NextButton";
 import { SpeedSlider } from "../SpeedSlider";
+import { watchDeal } from "./utils/drillAdapter";
 import {
 	createDrillWatch,
 	dealDrillWatch,
 	setDrillWatchSpeed,
 	stopDrillWatch,
-	type DealWatch,
 	type DrillWatchSession,
 } from "./utils/drillWatch";
 import { playerOf } from "./utils/player";
-import type { DrillWords } from "./models/Drill";
+import type { DealWatch, DrillWords, WatchRound } from "./models/Drill";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";
+import type { BoardMark } from "../../../Play/Board";
+import type { BoardOverlay } from "../../../Play/Board";
+
+const NO_MARKS: ReadonlyArray<BoardMark> = [];
+
+const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];
 
 const SPEED_STEPS: ReadonlyArray<number> = [0.5, 0.75, 1];
 
@@ -30,7 +36,7 @@ const WATCH_HINTS = [PAUSE_HINT];
 const NEXT_ROUND_DELAY_MS = 1000;
 
 interface WatchViewProps {
-	readonly session: DrillWatchSession;
+	readonly session: DrillWatchSession<WatchRound>;
 	readonly onDeal: () => void;
 	readonly onSpeed: (speed: number) => void;
 	readonly words: DrillWords;
@@ -43,11 +49,14 @@ interface WatchViewProps {
 
 const WatchView = scope<WatchViewProps>(
 	({ session, onDeal, onSpeed, words, showNext, lesson, view, onNavigate, context }) => {
-		const { game, round, marks, overlays, narration, isDone, clears } = session;
+		const { game, count, round, board, lines, isDone, clears } = session;
 		const pause = usePause(context);
 		const { isPaused } = pause;
 
-		useAutoDeal(isDone && !isPaused, round, onDeal, NEXT_ROUND_DELAY_MS);
+		useAutoDeal(isDone && !isPaused, count, onDeal, NEXT_ROUND_DELAY_MS);
+
+		const overlays = useMemo(() => round?.overlays?.(board) ?? NO_OVERLAYS, [round, board]);
+		const narration = useMemo(() => [...(round?.narration ?? []), ...lines], [round, lines]);
 
 		return (
 			<LessonShell
@@ -70,7 +79,7 @@ const WatchView = scope<WatchViewProps>(
 					game={game}
 					control={isDone ? "none" : "demo"}
 					context={context}
-					marks={marks}
+					marks={round?.marks ?? NO_MARKS}
 					overlays={overlays}
 					display={isDone ? "board" : "play"}
 					pause={pause}
@@ -91,10 +100,10 @@ interface DrillWatchProps extends LessonScreenProps {
 export function DrillWatch({ watch, words, showNext, lesson, view, onNavigate, context }: DrillWatchProps) {
 	const { settings, search } = context;
 
-	const [session] = useState(() => createMutableState<DrillWatchSession>(createDrillWatch()));
+	const [session] = useState(() => createMutableState<DrillWatchSession<WatchRound>>(createDrillWatch()));
 
 	const handleDeal = useCallback(
-		() => dealDrillWatch(session, watch, { player: playerOf(settings.config), search }),
+		() => dealDrillWatch(session, watchDeal(watch(playerOf(settings.config), search, session.count))),
 		[session, watch, settings, search],
 	);
 

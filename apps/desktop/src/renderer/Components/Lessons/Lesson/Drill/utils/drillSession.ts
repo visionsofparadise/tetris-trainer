@@ -3,6 +3,7 @@ import {
 	type Game,
 	type GameSnapshot,
 	type Mino,
+	type Piece,
 	type PlaceEvent,
 	type ScriptStep,
 	type SearchState,
@@ -11,19 +12,33 @@ import {
 import { ignore } from "opshot";
 import { pausedGame } from "./pausedGame";
 import { searchStateOf } from "./searchStateOf";
-import type {
-	Drill,
-	DrillJudgement,
-	DrillLock,
-	DrillMistake,
-	DrillRound,
-	DrillStage,
-	JudgeContext,
-} from "../models/Drill";
+import type { DrillMistake } from "../models/DrillMistake";
 
-type DrillStatus = "playing" | "mistake";
+export type DrillRound = "same" | "next";
 
 type DrillOwner = "user" | "demo";
+
+export interface DrillLock {
+	readonly event: PlaceEvent;
+	readonly before: SearchState;
+	readonly after: SearchState;
+}
+
+interface DrillDeal<S> {
+	readonly game: Game;
+	readonly state: S;
+}
+
+export type DrillJudgement<S> =
+	| { readonly ok: true; readonly next: S; readonly isRoundOver: boolean; readonly passed: string | null }
+	| { readonly ok: false; readonly next: S; readonly mistake: DrillMistake };
+
+export interface DrillCallbacks<S> {
+	readonly deal: (state: S, round: DrillRound) => DrillDeal<S>;
+	readonly judge: (state: S, lock: DrillLock) => DrillJudgement<S> | Promise<DrillJudgement<S>>;
+	readonly owns?: (state: S, mino: Piece) => boolean;
+	readonly delegate?: (state: S, spawn: SearchState) => Promise<ReadonlyArray<ScriptStep>>;
+}
 
 interface LockRecord<S> {
 	readonly checkpoint: GameSnapshot;
@@ -53,12 +68,11 @@ interface Recovery<S> {
 	readonly resume: PlayPoint<S> | null;
 }
 
-export interface DrillSession<S, T extends DrillStage = DrillStage> {
+export interface DrillSession<S> {
 	game: Game;
 	state: S;
-	stage: T;
 	checkpoint: GameSnapshot;
-	status: DrillStatus;
+	status: "playing" | "mistake";
 	mistake: DrillMistake | null;
 	clears: number;
 	passed: ReadonlyArray<string>;
@@ -75,10 +89,6 @@ interface CapturedLock<S> extends DrillLock {
 
 const TOP_OUT: DrillMistake = { kind: "top-out", title: "Top out", placed: null, best: null };
 
-const SEED_MODULUS = 2147483647;
-
-const randomSeed = (): number => 1 + Math.floor(Math.random() * (SEED_MODULUS - 1));
-
 const queueOn = <S>(game: Game, before: SearchState): JudgeQueue<S> => ({
 	game,
 	tail: Promise.resolve(),
@@ -89,18 +99,13 @@ const queueOn = <S>(game: Game, before: SearchState): JudgeQueue<S> => ({
 	claim: null,
 });
 
-export const createDrillSession = <S, T extends DrillStage>(drill: Drill<S, T>): DrillSession<S, T> => {
-	const [stage] = drill.stages;
-
-	if (stage === undefined) throw new Error("A drill needs at least one stage");
-
+export const createDrillSession = <S>(state: S): DrillSession<S> => {
 	const game = pausedGame();
 	const before = searchStateOf(game);
 
 	return {
 		game: ignore(game),
-		state: ignore(drill.start(stage, randomSeed())),
-		stage: ignore(stage),
+		state: ignore(state),
 		checkpoint: ignore(game.snapshot()),
 		status: "playing",
 		mistake: null,
@@ -114,11 +119,11 @@ export const createDrillSession = <S, T extends DrillStage>(drill: Drill<S, T>):
 	};
 };
 
-const isCurrent = <S, T extends DrillStage>(session: DrillSession<S, T>, queue: JudgeQueue<S>): boolean =>
+const isCurrent = <S>(session: DrillSession<S>, queue: JudgeQueue<S>): boolean =>
 	session.status === "playing" && session.queue === queue;
 
-const isOwned = <S, T extends DrillStage>(drill: Drill<S, T>, state: S, mino: Mino): boolean =>
-	isPiece(mino) && drill.delegate !== undefined && drill.owns?.(state, mino) === true;
+const isOwned = <S>(callbacks: DrillCallbacks<S>, state: S, mino: Mino): boolean =>
+	isPiece(mino) && callbacks.delegate !== undefined && callbacks.owns?.(state, mino) === true;
 
 const enqueue = <S>(queue: JudgeQueue<S>, job: () => void | Promise<void>): void => {
 	queue.tail = queue.tail.then(job).catch((error: unknown) => {
@@ -126,11 +131,7 @@ const enqueue = <S>(queue: JudgeQueue<S>, job: () => void | Promise<void>): void
 	});
 };
 
-const fail = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	mistake: DrillMistake,
-	recovery: Recovery<S>,
-): void => {
+const fail = <S>(session: DrillSession<S>, mistake: DrillMistake, recovery: Recovery<S>): void => {
 	session.game.pause();
 	session.status = "mistake";
 	session.mistake = ignore(mistake);
@@ -138,19 +139,16 @@ const fail = <S, T extends DrillStage>(
 	session.pending = 0;
 };
 
-const handBack = <S, T extends DrillStage>(session: DrillSession<S, T>): void => {
+const handBack = <S>(session: DrillSession<S>): void => {
 	session.owner = "user";
 	session.game.setUserInput(true);
 };
 
-const isClaimed = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	queue: JudgeQueue<S>,
-	claim: object,
-): boolean => isCurrent(session, queue) && queue.claim === claim;
+const isClaimed = <S>(session: DrillSession<S>, queue: JudgeQueue<S>, claim: object): boolean =>
+	isCurrent(session, queue) && queue.claim === claim;
 
-const delegateTurn = async <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
+const delegateTurn = async <S>(
+	session: DrillSession<S>,
 	queue: JudgeQueue<S>,
 	claim: object,
 	spawned: GameSnapshot,
@@ -176,15 +174,11 @@ const delegateTurn = async <S, T extends DrillStage>(
 	if (isClaimed(session, queue, claim)) queue.game.resume();
 };
 
-const claimTurn = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-): void => {
+const claimTurn = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>): void => {
 	const { game, queue, state } = session;
-	const { delegate } = drill;
+	const { delegate } = callbacks;
 
-	if (!delegate || !isOwned(drill, state, game.falling.mino)) {
+	if (!delegate || !isOwned(callbacks, state, game.falling.mino)) {
 		if (session.owner === "demo") handBack(session);
 
 		return;
@@ -197,13 +191,12 @@ const claimTurn = <S, T extends DrillStage>(
 	game.pause();
 	game.setUserInput(false);
 	session.owner = "demo";
-	void delegateTurn(session, queue, claim, game.snapshot(), () => delegate(session.state, spawn, context));
+	void delegateTurn(session, queue, claim, game.snapshot(), () => delegate(session.state, spawn));
 };
 
-const playFrom = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
+const playFrom = <S>(
+	session: DrillSession<S>,
+	callbacks: DrillCallbacks<S>,
 	{ snapshot, before, state }: PlayPoint<S>,
 ): void => {
 	const { game } = session;
@@ -218,28 +211,22 @@ const playFrom = <S, T extends DrillStage>(
 	session.queue = ignore(queueOn(game, before));
 	handBack(session);
 	game.resume();
-	claimTurn(session, drill, context);
+	claimTurn(session, callbacks);
 };
 
-const judged = async <S, T extends DrillStage>(
-	drill: Drill<S, T>,
-	state: S,
-	lock: DrillLock,
-	context: JudgeContext,
-): Promise<DrillJudgement<S>> => {
+const judged = async <S>(callbacks: DrillCallbacks<S>, state: S, lock: DrillLock): Promise<DrillJudgement<S>> => {
 	try {
-		return await drill.judge(state, lock, context);
+		return await callbacks.judge(state, lock);
 	} catch (error) {
 		console.error("A drill judgement failed, so the lock passes", error);
 
-		return { verdict: { ok: true }, next: state };
+		return { ok: true, next: state, isRoundOver: false, passed: null };
 	}
 };
 
-const judgeLock = async <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
+const judgeLock = async <S>(
+	session: DrillSession<S>,
+	callbacks: DrillCallbacks<S>,
 	queue: JudgeQueue<S>,
 	captured: CapturedLock<S>,
 ): Promise<void> => {
@@ -248,17 +235,21 @@ const judgeLock = async <S, T extends DrillStage>(
 	if (!isCurrent(session, queue)) return;
 
 	const stateBefore = session.state;
-	const { verdict, next } = await judged(drill, stateBefore, lock, context);
+	const judgement = await judged(callbacks, stateBefore, lock);
 
 	if (!isCurrent(session, queue)) return;
+
+	const { next } = judgement;
 
 	queue.last = { ...record, stateBefore };
 	session.pending--;
 	session.state = ignore(next);
 
-	if (!verdict.ok) {
-		queue.game.restore(verdict.showsBefore === true ? record.checkpoint : record.placed);
-		fail(session, verdict, {
+	if (!judgement.ok) {
+		const { mistake } = judgement;
+
+		queue.game.restore(mistake.showsBefore === true ? record.checkpoint : record.placed);
+		fail(session, mistake, {
 			retry: { snapshot: record.checkpoint, before: record.before, state: next },
 			resume: queue.toppedOut === captured ? null : { snapshot: record.placed, before: lock.after, state: next },
 		});
@@ -266,23 +257,18 @@ const judgeLock = async <S, T extends DrillStage>(
 		return;
 	}
 
-	const { id } = session.stage;
+	const { passed, isRoundOver } = judgement;
 
-	if (drill.isPassed(next) && !session.passed.includes(id)) session.passed = [...session.passed, id];
+	if (passed !== null && !session.passed.includes(passed)) session.passed = [...session.passed, passed];
 
-	if (drill.isRoundOver(next)) {
+	if (isRoundOver) {
 		queue.game.pause();
 		session.clears++;
-		deal(session, drill, context, "next");
+		dealDrill(session, callbacks, "next");
 	}
 };
 
-const capture = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-	event: PlaceEvent,
-): void => {
+const capture = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>, event: PlaceEvent): void => {
 	const { game, queue, checkpoint } = session;
 	const after = searchStateOf(game);
 	const lock: CapturedLock<S> = {
@@ -295,11 +281,11 @@ const capture = <S, T extends DrillStage>(
 	queue.before = after;
 	queue.spawning = lock;
 	session.board = ignore(after.board);
-	enqueue(queue, () => judgeLock(session, drill, context, queue, lock));
+	enqueue(queue, () => judgeLock(session, callbacks, queue, lock));
 	session.pending++;
 };
 
-const topOut = <S, T extends DrillStage>(session: DrillSession<S, T>): void => {
+const topOut = <S>(session: DrillSession<S>): void => {
 	const { game, queue } = session;
 
 	game.pause();
@@ -316,13 +302,8 @@ const topOut = <S, T extends DrillStage>(session: DrillSession<S, T>): void => {
 	});
 };
 
-const deal = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-	round: DrillRound,
-): void => {
-	const { game, state } = drill.deal(session.state, context.player, round);
+export const dealDrill = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>, round: DrillRound): void => {
+	const { game, state } = callbacks.deal(session.state, round);
 
 	const isActive = (): boolean => session.status === "playing" && session.game === game;
 
@@ -333,64 +314,48 @@ const deal = <S, T extends DrillStage>(
 
 		if (!fromHold) session.checkpoint = ignore(game.snapshot());
 
-		claimTurn(session, drill, context);
+		claimTurn(session, callbacks);
 	});
 	game.on("place", (event) => {
-		if (isActive()) capture(session, drill, context, event);
+		if (isActive()) capture(session, callbacks, event);
 	});
 	game.on("topout", () => {
 		if (isActive()) topOut(session);
 	});
 
 	session.game = ignore(game);
-	playFrom(session, drill, context, { snapshot: game.snapshot(), before: searchStateOf(game), state });
+	playFrom(session, callbacks, { snapshot: game.snapshot(), before: searchStateOf(game), state });
 };
 
-export const dealDrill = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-): void => deal(session, drill, context, "same");
+export const startDrill = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>, state: S): void => {
+	session.state = ignore(state);
+	dealDrill(session, callbacks, "same");
+};
 
-const restoreTo = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-	point: PlayPoint<S>,
-): void => {
+const restoreTo = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>, point: PlayPoint<S>): void => {
 	session.game.restore(point.snapshot);
-	playFrom(session, drill, context, point);
+	playFrom(session, callbacks, point);
 };
 
-export const retryMistake = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-): void => {
+export const retryMistake = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>): void => {
 	const { recovery } = session;
 
-	if (recovery) restoreTo(session, drill, context, recovery.retry);
+	if (recovery) restoreTo(session, callbacks, recovery.retry);
 };
 
-export const continueDrill = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-): void => {
-	const { stage, recovery } = session;
+export const hasResume = <S>(session: DrillSession<S>): boolean => (session.recovery?.resume ?? null) !== null;
 
-	if (stage.onMistake === "restart") {
-		session.state = ignore(drill.start(stage, randomSeed()));
-		dealDrill(session, drill, context);
-	} else if (drill.onContinue === "resume" && recovery?.resume) restoreTo(session, drill, context, recovery.resume);
-	else deal(session, drill, context, "next");
+export const resumeDrill = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>): boolean => {
+	const resume = session.recovery?.resume ?? null;
+
+	if (resume === null) return false;
+
+	restoreTo(session, callbacks, resume);
+
+	return true;
 };
 
-const restartPiece = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-): void => {
+export const restartPiece = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>): void => {
 	const { game, queue } = session;
 
 	if (game.isOver) return;
@@ -400,36 +365,12 @@ const restartPiece = <S, T extends DrillStage>(
 	session.board = ignore(queue.before.board);
 	handBack(session);
 	game.resume();
-	claimTurn(session, drill, context);
+	claimTurn(session, callbacks);
 };
 
-export const retryDrill = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-): void => {
-	if (session.stage.onMistake === "restart") continueDrill(session, drill, context);
-	else if (session.status === "playing") restartPiece(session, drill, context);
-	else retryMistake(session, drill, context);
-};
-
-export const canResume = <S, T extends DrillStage>(session: DrillSession<S, T>, drill: Drill<S, T>): boolean =>
-	session.stage.onMistake === "pause" && drill.onContinue === "resume" && (session.recovery?.resume ?? null) !== null;
-
-export const stopDrill = <S, T extends DrillStage>(session: DrillSession<S, T>): void => {
+export const stopDrill = <S>(session: DrillSession<S>): void => {
 	const { game, queue } = session;
 
 	game.pause();
 	session.queue = ignore(queueOn(game, queue.before));
-};
-
-export const setStage = <S, T extends DrillStage>(
-	session: DrillSession<S, T>,
-	drill: Drill<S, T>,
-	context: JudgeContext,
-	stage: T,
-): void => {
-	session.stage = ignore(stage);
-	session.state = ignore(drill.start(stage, randomSeed()));
-	dealDrill(session, drill, context);
 };

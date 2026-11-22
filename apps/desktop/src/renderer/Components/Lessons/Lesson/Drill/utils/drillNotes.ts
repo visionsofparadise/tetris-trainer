@@ -2,7 +2,7 @@ import { placementCells, type TetrioConfig } from "@tetris-trainer/game";
 import { stepLabel } from "../../../../../utils/keyLabel";
 import { mistakeCard, misplaced } from "../../utils/mistakeCard";
 import type { BoardNote, KeyRow } from "../../BoardNotes";
-import type { DrillMistake, KeyComparison } from "../models/Drill";
+import type { DrillMistake, KeyComparison } from "../models/DrillMistake";
 
 const keyRows = ({ yours, minimal }: KeyComparison, config: TetrioConfig): ReadonlyArray<KeyRow> => [
 	{ label: "Yours", tone: "pink", keys: yours.map((step) => stepLabel(step, config)) },

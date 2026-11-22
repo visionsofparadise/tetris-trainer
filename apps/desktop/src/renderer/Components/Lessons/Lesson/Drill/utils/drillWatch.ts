@@ -1,36 +1,41 @@
-import { simBoardOf, type Game } from "@tetris-trainer/game";
+import { simBoardOf, type Game, type ScriptStep, type SearchState, type SimBoard } from "@tetris-trainer/game";
 import { ignore } from "opshot";
 import { pausedGame } from "./pausedGame";
 import { searchStateOf } from "./searchStateOf";
-import type { BoardMark } from "../../../../Play/Board";
-import type { BoardOverlay } from "../../../../Play/Board";
-import type { Drill, JudgeContext } from "../models/Drill";
 
-const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];
+interface WatchTurn {
+	readonly steps: ReadonlyArray<ScriptStep>;
+	readonly line: string | null;
+}
 
-export type DealWatch = NonNullable<Drill<unknown>["watch"]>;
+export interface WatchDeal<R> {
+	readonly round: R;
+	readonly game: Game;
+	readonly locks: number;
+	readonly play: (spawn: SearchState, signal: AbortSignal) => Promise<WatchTurn>;
+}
 
-export interface DrillWatchSession {
+export interface DrillWatchSession<R> {
 	game: Game;
-	round: number;
-	marks: ReadonlyArray<BoardMark>;
-	overlays: ReadonlyArray<BoardOverlay>;
-	narration: ReadonlyArray<string>;
+	count: number;
+	round: R | null;
+	board: SimBoard;
+	lines: ReadonlyArray<string>;
 	speed: number;
 	isDone: boolean;
 	clears: number;
 	abort: AbortController;
 }
 
-export const createDrillWatch = (): DrillWatchSession => {
+export const createDrillWatch = <R>(): DrillWatchSession<R> => {
 	const game = pausedGame();
 
 	return {
 		game: ignore(game),
-		round: 0,
-		marks: [],
-		overlays: NO_OVERLAYS,
-		narration: [],
+		count: 0,
+		round: null,
+		board: ignore(simBoardOf(game.board)),
+		lines: [],
 		speed: 1,
 		isDone: false,
 		clears: 0,
@@ -38,18 +43,18 @@ export const createDrillWatch = (): DrillWatchSession => {
 	};
 };
 
-export const stopDrillWatch = (session: DrillWatchSession): void => {
+export const stopDrillWatch = <R>(session: DrillWatchSession<R>): void => {
 	session.abort.abort();
 	session.game.pause();
 };
 
-export const dealDrillWatch = (session: DrillWatchSession, watch: DealWatch, context: JudgeContext): void => {
-	const { game, locks, marks, overlays, narration, play } = watch(context.player, context.search, session.round);
+export const dealDrillWatch = <R>(session: DrillWatchSession<R>, deal: WatchDeal<R>): void => {
+	const { round, game, locks, play } = deal;
 	const abort = new AbortController();
 	let placed = 0;
 
 	const showBoard = (): void => {
-		session.overlays = ignore(overlays ? overlays(simBoardOf(game.board)) : NO_OVERLAYS);
+		session.board = ignore(simBoardOf(game.board));
 	};
 
 	const isActive = (): boolean => session.game === game && !abort.signal.aborted;
@@ -69,7 +74,7 @@ export const dealDrillWatch = (session: DrillWatchSession, watch: DealWatch, con
 
 			game.input(steps);
 
-			if (line !== null) session.narration = [...session.narration, line];
+			if (line !== null) session.lines = [...session.lines, line];
 
 			game.resume();
 		} catch (error) {
@@ -100,16 +105,16 @@ export const dealDrillWatch = (session: DrillWatchSession, watch: DealWatch, con
 
 	session.abort.abort();
 	session.abort = ignore(abort);
-	session.round++;
-	session.marks = ignore(marks);
+	session.count++;
+	session.round = ignore(round);
 	showBoard();
-	session.narration = narration;
+	session.lines = [];
 	session.isDone = false;
 	session.game = ignore(game);
 	void playTurn();
 };
 
-export const setDrillWatchSpeed = (session: DrillWatchSession, speed: number): void => {
+export const setDrillWatchSpeed = <R>(session: DrillWatchSession<R>, speed: number): void => {
 	session.speed = speed;
 	session.game.setSpeed(speed);
 };

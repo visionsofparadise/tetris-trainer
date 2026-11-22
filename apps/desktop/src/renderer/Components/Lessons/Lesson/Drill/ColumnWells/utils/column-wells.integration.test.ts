@@ -3,21 +3,28 @@ import { createMutableState } from "opshot";
 import { describe, expect, it, vi } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
 import { searchStateOf } from "../../utils/searchStateOf";
-import { continueDrill, createDrillSession, setStage, type DrillSession } from "../../utils/drillSession";
+import { drillCallbacks, drillPolicy, watchDeal } from "../../utils/drillAdapter";
+import { continueDrill } from "../../utils/drillRecovery";
+import { createDrillSession, dealDrill, type DrillSession } from "../../utils/drillSession";
 import { createDrillWatch, dealDrillWatch, stopDrillWatch } from "../../utils/drillWatch";
 import { playerOf } from "../../utils/player";
+import { randomSeed } from "../../utils/randomSeed";
 import { loadSlide } from "../../../utils/loadSlide";
 import { DEV_BOARDS, devKeys, devOpening, type DevBoardName } from "./devBoards";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, moverOf, wellsRules } from "./rules";
 import { WELLS_SLIDES } from "./slides";
-import { wellStage, type WellStage, type WellStageId } from "./stages";
+import { wellStage, type WellStageId } from "./stages";
 import { playAsUser } from "./userPlay";
 import { startWells, WELLS_DRILL, type WellsState } from "./wellsDrill";
 import { wellsWatch } from "./watch";
-import type { Drill, JudgeContext } from "../../models/Drill";
+import type { JudgeContext, WatchRound } from "../../models/Drill";
 
 const JUDGE: JudgeContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
+
+const CALLBACKS = drillCallbacks(WELLS_DRILL, JUDGE);
+
+const POLICY = drillPolicy(WELLS_DRILL);
 
 const RULE_KINDS = ["well-blocked", "wrong-side", "non-quad-clear"];
 
@@ -27,23 +34,22 @@ const FRAME_LIMIT = 20000;
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-type WellsSession = DrillSession<WellsState, WellStage>;
+type WellsSession = DrillSession<WellsState>;
 
-const sessionOn = (stageId: WellStageId, drill: Drill<WellsState, WellStage> = WELLS_DRILL): WellsSession => {
-	const session = createMutableState(createDrillSession(drill));
+const sessionFrom = (state: WellsState): WellsSession => {
+	const session = createMutableState(createDrillSession(state));
 
-	setStage(session, drill, JUDGE, wellStage(stageId));
+	dealDrill(session, CALLBACKS, "same");
 
 	return session;
 };
 
+const sessionOn = (stageId: WellStageId): WellsSession => sessionFrom(startWells(wellStage(stageId), randomSeed()));
+
 const devSession = (name: DevBoardName): WellsSession => {
 	const dev = DEV_BOARDS[name];
 	const opening = devOpening(dev);
-	const session = sessionOn(dev.stage, {
-		...WELLS_DRILL,
-		start: (stage, seed) => ({ ...startWells(stage, seed), opening }),
-	});
+	const session = sessionFrom({ ...startWells(wellStage(dev.stage), randomSeed()), opening });
 
 	playAsUser(session.game, devKeys(dev, opening, JUDGE.player), JUDGE.player.handling);
 
@@ -71,7 +77,7 @@ describe("Column wells lesson", () => {
 
 			if (session.mistake) {
 				kinds.push(session.mistake.kind);
-				continueDrill(session, WELLS_DRILL, JUDGE);
+				continueDrill(session, CALLBACKS, POLICY);
 			}
 		}
 
@@ -85,7 +91,7 @@ describe("Column wells lesson", () => {
 
 		expect(session.mistake?.kind).toBe("well-blocked");
 
-		continueDrill(session, WELLS_DRILL, JUDGE);
+		continueDrill(session, CALLBACKS, POLICY);
 
 		expect(session.status).toBe("playing");
 		expect(session.state).toMatchObject({ lines: 0, mistakes: 0 });
@@ -101,7 +107,7 @@ describe("Column wells lesson", () => {
 
 		const placed = session.game.snapshot();
 
-		continueDrill(session, WELLS_DRILL, JUDGE);
+		continueDrill(session, CALLBACKS, POLICY);
 
 		expect(session.status).toBe("playing");
 		expect(session.state.mistakes).toBe(1);
@@ -109,13 +115,9 @@ describe("Column wells lesson", () => {
 	});
 
 	it("plays a Watch round and narrates each piece's side", async () => {
-		const session = createDrillWatch();
+		const session = createDrillWatch<WatchRound>();
 
-		dealDrillWatch(
-			session,
-			(player, search, round) => ({ ...wellsWatch(player, search, round), locks: WATCH_LOCKS }),
-			JUDGE,
-		);
+		dealDrillWatch(session, watchDeal({ ...wellsWatch(JUDGE.player, JUDGE.search, 0), locks: WATCH_LOCKS }));
 
 		for (let frame = 0; frame < FRAME_LIMIT && !session.isDone; frame++) {
 			session.game.step();
@@ -123,24 +125,20 @@ describe("Column wells lesson", () => {
 		}
 
 		expect(session.isDone).toBe(true);
-		expect(session.narration).toHaveLength(WATCH_LOCKS);
-		expect(session.narration.every((line) => /^(Stack|Beside the well|Quad): [IJLOSTZ]$/.test(line))).toBe(true);
+		expect(session.lines).toHaveLength(WATCH_LOCKS);
+		expect(session.lines.every((line) => /^(Stack|Beside the well|Quad): [IJLOSTZ]$/.test(line))).toBe(true);
 	});
 
 	it("stops a Watch round's thinking and search once the round is stopped", async () => {
 		const quadReady = vi.fn(JUDGE.search.quadReady);
-		const session = createDrillWatch();
+		const session = createDrillWatch<WatchRound>();
 
-		dealDrillWatch(
-			session,
-			(player, _search, round) => wellsWatch(player, { ...JUDGE.search, quadReady }, round),
-			JUDGE,
-		);
+		dealDrillWatch(session, watchDeal(wellsWatch(JUDGE.player, { ...JUDGE.search, quadReady }, 0)));
 		stopDrillWatch(session);
 		await new Promise((resolve) => setTimeout(resolve, 400));
 
 		expect(quadReady).not.toHaveBeenCalled();
-		expect(session.narration).toEqual([]);
+		expect(session.lines).toEqual([]);
 	});
 
 	it.each(WELLS_SLIDES.map((slide) => [slide.title, slide] as const))("loads the %s slide", (_, slide) => {

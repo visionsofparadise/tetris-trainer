@@ -14,7 +14,8 @@ import { openingGame, type WellsOpening } from "./boards";
 import { moverOf } from "./rules";
 import type { WellStage, WellStageId } from "./stages";
 import type { WellsState } from "./wellsDrill";
-import type { Drill, Player } from "../../models/Drill";
+import type { Drill } from "../../models/Drill";
+import type { Player } from "../../models/Player";
 
 export interface DevBoard {
 	readonly stage: WellStageId;

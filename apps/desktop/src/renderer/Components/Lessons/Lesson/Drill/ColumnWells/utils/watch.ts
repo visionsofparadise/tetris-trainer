@@ -4,7 +4,7 @@ import { wellOverlays } from "./overlays";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, wellsRules, WELLS_GRAVITY } from "./rules";
 import { wellStage, type WellStage } from "./stages";
-import type { DealWatch } from "../../utils/drillWatch";
+import type { DealWatch } from "../../models/Drill";
 
 const WATCH_LOCKS = 30;
 

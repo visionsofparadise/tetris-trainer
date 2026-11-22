@@ -14,7 +14,8 @@ import { callOf, judgeLanding, playerMoves } from "./judge";
 import { nextSeed, seeded } from "./random";
 import type { BoardMark } from "../../../../../Play/Board";
 import type { BoardOverlay } from "../../../../../Play/Board";
-import type { Drill, DrillStage, DrillWords, Player } from "../../models/Drill";
+import type { Drill, DrillStage, DrillWords } from "../../models/Drill";
+import type { Player } from "../../models/Player";
 
 export interface TargetStage extends DrillStage {
 	readonly families: ReadonlyArray<FamilyId>;
@@ -134,6 +135,7 @@ export const targetDrill = ({ stages, watch }: TargetLesson): Drill<TargetState,
 	stages,
 	words: WORDS,
 	start: startTarget,
+	stageOf: ({ stage }) => stage,
 	deal: (state, player, round) => {
 		const seed = nextSeed(state.round.seed);
 		const next = round === "next" ? { ...state, seed, round: roundOf(state.stage, seed) } : state;

@@ -22,7 +22,8 @@ import {
 import { isTurn, isUprightVertical, opposite, touchesWall } from "./targets";
 import type { Tone } from "../../../../../../models/Tone";
 import type { BoardOverlay } from "../../../../../Play/Board";
-import type { KeyComparison, Player } from "../../models/Drill";
+import type { KeyComparison } from "../../models/DrillMistake";
+import type { Player } from "../../models/Player";
 
 type FaultKind =
 	| "wrong-spot"

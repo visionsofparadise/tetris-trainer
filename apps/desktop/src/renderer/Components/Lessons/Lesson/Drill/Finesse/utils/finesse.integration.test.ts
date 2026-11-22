@@ -17,17 +17,24 @@ import { createMutableState } from "opshot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
 import { searchStateOf } from "../../utils/searchStateOf";
-import { continueDrill, createDrillSession, dealDrill, retryMistake, setStage } from "../../utils/drillSession";
+import { drillCallbacks, drillPolicy } from "../../utils/drillAdapter";
+import { continueDrill } from "../../utils/drillRecovery";
+import { createDrillSession, dealDrill, retryMistake, type DrillLock } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
 import { FINESSE_DRILL, FINESSE_STAGES, startFinesse, type FinesseStageId } from "./finesseDrill";
 import { routeScript } from "./routeScript";
 import { FINESSE_SLIDES } from "./slides";
 import { FINESSE_TARGETS, pieceSetup, targetPlacement } from "./targets";
-import type { DrillLock, JudgeContext, Player } from "../../models/Drill";
+import type { JudgeContext } from "../../models/Drill";
+import type { Player } from "../../models/Player";
 
 const PLAYER = playerOf(DEFAULT_CONFIG);
 
 const JUDGE: JudgeContext = { player: PLAYER, search: createLocalSearch() };
+
+const CALLBACKS = drillCallbacks(FINESSE_DRILL, JUDGE);
+
+const POLICY = drillPolicy(FINESSE_DRILL);
 
 const NO_180: Player = { ...PLAYER, allow180: false };
 
@@ -317,24 +324,23 @@ describe("Finesse", () => {
 	});
 
 	it("restarts the same piece after a retry and draws a new one for the next piece", async () => {
-		const session = createMutableState(createDrillSession(FINESSE_DRILL));
+		const session = createMutableState(createDrillSession(startFinesse("mixed", SEED)));
 
-		dealDrill(session, FINESSE_DRILL, JUDGE);
-		setStage(session, FINESSE_DRILL, JUDGE, stageOf("mixed"));
+		dealDrill(session, CALLBACKS, "same");
 
 		const { target, seed } = session.state;
 		const wrong: ReadonlyArray<ScriptStep> = target.column === 0 ? [{ das: "moveRight" }] : [{ das: "moveLeft" }];
 
 		playKeys(session.game, wrong);
 		await settle();
-		retryMistake(session, FINESSE_DRILL, JUDGE);
-		dealDrill(session, FINESSE_DRILL, JUDGE);
+		retryMistake(session, CALLBACKS);
+		dealDrill(session, CALLBACKS, "same");
 
 		expect(session.state).toMatchObject({ target, seed });
 
 		playKeys(session.game, wrong);
 		await settle();
-		continueDrill(session, FINESSE_DRILL, JUDGE);
+		continueDrill(session, CALLBACKS, POLICY);
 
 		expect(session.state.seed).not.toBe(seed);
 		expect(session.state.results).toEqual([
@@ -344,10 +350,9 @@ describe("Finesse", () => {
 	});
 
 	it("restarts the reset run on a fault", async () => {
-		const session = createMutableState(createDrillSession(FINESSE_DRILL));
+		const session = createMutableState(createDrillSession(startFinesse("reset", SEED)));
 
-		dealDrill(session, FINESSE_DRILL, JUDGE);
-		setStage(session, FINESSE_DRILL, JUDGE, stageOf("reset"));
+		dealDrill(session, CALLBACKS, "same");
 
 		const minimal = finesseRoutes(session.state.target, PLAYER)[0] ?? [];
 
@@ -365,7 +370,7 @@ describe("Finesse", () => {
 		expect(session.status).toBe("mistake");
 		expect(session.state.results.at(-1)?.ok).toBe(false);
 
-		continueDrill(session, FINESSE_DRILL, JUDGE);
+		continueDrill(session, CALLBACKS, POLICY);
 
 		expect(session.status).toBe("playing");
 		expect(session.state.results).toEqual([]);

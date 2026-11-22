@@ -14,19 +14,21 @@ import { LessonBoard } from "../LessonBoard";
 import { LessonShell } from "../LessonShell";
 import { StagePicker } from "../StagePicker";
 import { mistakeCardMarks } from "../utils/mistakeCard";
+import { drillCallbacks, drillPolicy, firstState } from "./utils/drillAdapter";
 import { drillNotes } from "./utils/drillNotes";
+import { continueDrill, retryDrill } from "./utils/drillRecovery";
 import {
-	canResume,
-	continueDrill,
 	createDrillSession,
 	dealDrill,
-	retryDrill,
-	setStage,
+	hasResume,
+	startDrill,
 	stopDrill,
+	type DrillCallbacks,
 	type DrillSession,
 } from "./utils/drillSession";
 import { playerOf } from "./utils/player";
-import type { Drill, DrillStage, JudgeContext } from "./models/Drill";
+import { randomSeed } from "./utils/randomSeed";
+import type { Drill, DrillStage } from "./models/Drill";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
 import type { View } from "../../../../models/View";
@@ -36,7 +38,7 @@ import type { SegmentedOption } from "../Segmented";
 const NO_OVERLAYS: ReadonlyArray<BoardOverlay> = [];
 
 interface PracticeViewProps<S, T extends DrillStage> {
-	readonly session: DrillSession<S, T>;
+	readonly session: DrillSession<S>;
 	readonly drill: Drill<S, T>;
 	readonly showNext: boolean;
 	readonly onRetry: () => void;
@@ -60,8 +62,9 @@ function PracticeView<S, T extends DrillStage>({
 	onNavigate,
 	context,
 }: PracticeViewProps<S, T>) {
-	const { game, state, stage, status, mistake, clears, passed, owner, board } = session;
+	const { game, state, status, mistake, clears, passed, owner, board } = session;
 	const { config } = context.settings;
+	const stage = drill.stageOf(state);
 	const isMistake = status === "mistake";
 	const isRestart = stage.onMistake === "restart";
 	const progress = drill.progress(state);
@@ -90,7 +93,7 @@ function PracticeView<S, T extends DrillStage>({
 
 	const isRestartMistake = isMistake && isRestart;
 	const retryLabel = isRestart ? "Restart the run" : isMistake ? "Retry the piece" : "Restart the piece";
-	const resumes = isMistake && canResume(session, drill);
+	const resumes = isMistake && !isRestart && drill.onContinue === "resume" && hasResume(session);
 	const continueLabel = resumes ? (drill.words.resume ?? drill.words.next) : drill.words.next;
 
 	const hints = useMemo(() => {
@@ -185,32 +188,34 @@ export function DrillPractice<S, T extends DrillStage>({
 }: DrillPracticeProps<S, T>) {
 	const { settings, search } = context;
 
-	const judgeContext = useCallback(
-		(): JudgeContext => ({ player: playerOf(settings.config), search }),
-		[settings, search],
+	const callbacks = useCallback(
+		(): DrillCallbacks<S> => drillCallbacks(drill, { player: playerOf(settings.config), search }),
+		[drill, settings, search],
 	);
 
-	const [session] = useState(() => createMutableState<DrillSession<S, T>>(createDrillSession(drill)));
+	const policy = useMemo(() => drillPolicy(drill), [drill]);
+
+	const [session] = useState(() => createMutableState<DrillSession<S>>(createDrillSession(firstState(drill))));
 
 	useEffect(() => {
-		dealDrill(session, drill, judgeContext());
+		dealDrill(session, callbacks(), "same");
 
 		return () => stopDrill(session);
-	}, [session, drill, judgeContext]);
+	}, [session, callbacks]);
 
-	const handleRetry = useCallback(() => retryDrill(session, drill, judgeContext()), [session, drill, judgeContext]);
+	const handleRetry = useCallback(() => retryDrill(session, callbacks(), policy), [session, callbacks, policy]);
 
 	const handleContinue = useCallback(() => {
-		if (session.status === "mistake") continueDrill(session, drill, judgeContext());
-	}, [session, drill, judgeContext]);
+		if (session.status === "mistake") continueDrill(session, callbacks(), policy);
+	}, [session, callbacks, policy]);
 
 	const handleStage = useCallback(
 		(id: string) => {
 			const stage = drill.stages.find((candidate) => candidate.id === id);
 
-			if (stage) setStage(session, drill, judgeContext(), stage);
+			if (stage) startDrill(session, callbacks(), drill.start(stage, randomSeed()));
 		},
-		[session, drill, judgeContext],
+		[session, drill, callbacks],
 	);
 
 	return (

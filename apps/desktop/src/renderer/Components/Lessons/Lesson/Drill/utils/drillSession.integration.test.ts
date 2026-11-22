@@ -11,20 +11,19 @@ import {
 } from "@tetris-trainer/game";
 import { createMutableState, flush, subscribe, type Operation } from "opshot";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLocalSearch } from "./localSearch";
+import { continueDrill, retryDrill, type MistakePolicy } from "./drillRecovery";
 import {
-	canResume,
-	continueDrill,
 	createDrillSession,
 	dealDrill,
-	retryDrill,
+	hasResume,
 	retryMistake,
-	setStage,
+	startDrill,
 	stopDrill,
+	type DrillCallbacks,
+	type DrillJudgement,
+	type DrillLock,
 	type DrillSession,
 } from "./drillSession";
-import { playerOf } from "./player";
-import type { Drill, DrillJudgement, DrillLock, DrillStage, JudgeContext } from "../models/Drill";
 
 interface FakeState {
 	readonly stage: string;
@@ -34,8 +33,8 @@ interface FakeState {
 	readonly failures: number;
 }
 
-const PAUSE: DrillStage = { id: "pause", title: "Pause", goal: "Pass two rounds.", onMistake: "pause" };
-const RESTART: DrillStage = { id: "restart", title: "Restart", goal: "Pass two rounds.", onMistake: "restart" };
+const PAUSE = "pause";
+const RESTART = "restart";
 
 const FIRST: Placement = { mino: Mino.O, orientation: "spawn", column: 0, row: 0 };
 const SECOND: Placement = { mino: Mino.O, orientation: "spawn", column: 2, row: 0 };
@@ -49,16 +48,14 @@ const T_MIDDLE: Placement = { mino: Mino.T, orientation: "spawn", column: 3, row
 
 const FRAME_MS = 1000 / 60;
 
-const JUDGE: JudgeContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
-
 const FRAME_LIMIT = 600;
 
-const isRoundOver = ({ placed }: FakeState): boolean => placed === ROUND.length;
+const startOn = (stage: string): FakeState => ({ stage, round: 0, placed: 0, passes: 0, failures: 0 });
 
 const dealing =
-	(pieces: ReadonlyArray<Piece>): Drill<FakeState>["deal"] =>
-	(state, player, round) => {
-		const game = new Game(player.handling);
+	(pieces: ReadonlyArray<Piece>): DrillCallbacks<FakeState>["deal"] =>
+	(state, round) => {
+		const game = new Game(DEFAULT_CONFIG.handling);
 
 		game.load({ board: [], validate: false, queue: { pieces, mode: "any" }, holdEnabled: true });
 
@@ -68,34 +65,44 @@ const dealing =
 const judgeRound = (state: FakeState, { event: { placement, cells } }: DrillLock): DrillJudgement<FakeState> => {
 	const target = ROUND[state.placed];
 
-	if (target !== undefined && samePlacement(placement, target))
-		return { verdict: { ok: true }, next: { ...state, placed: state.placed + 1, passes: state.passes + 1 } };
+	if (target !== undefined && samePlacement(placement, target)) {
+		const next = { ...state, placed: state.placed + 1, passes: state.passes + 1 };
+
+		return {
+			ok: true,
+			next,
+			isRoundOver: next.placed === ROUND.length,
+			passed: next.passes >= ROUND.length * 2 ? next.stage : null,
+		};
+	}
 
 	return {
-		verdict: { ok: false, kind: "spot", title: "Wrong spot", placed: cells, best: target ?? null },
+		ok: false,
 		next: { ...state, failures: state.failures + 1 },
+		mistake: { kind: "spot", title: "Wrong spot", placed: cells, best: target ?? null },
 	};
 };
 
-const FAKE: Drill<FakeState> = {
-	stages: [PAUSE, RESTART],
-	words: { next: "Next round", why: "Why" },
-	start: (stage) => ({ stage: stage.id, round: 0, placed: 0, passes: 0, failures: 0 }),
-	deal: dealing([Mino.O, Mino.O, Mino.O]),
-	judge: judgeRound,
-	isRoundOver,
-	isPassed: ({ passes }) => passes >= ROUND.length * 2,
-	progress: ({ passes }) => ({ label: "Passes", value: String(passes) }),
-	marks: () => [],
-	overlays: () => [],
-	describe: (state) => JSON.stringify(state),
-	onContinue: "next-round",
+const passEvery: DrillCallbacks<FakeState>["judge"] = (state) => ({
+	ok: true,
+	next: { ...state, placed: state.placed + 1 },
+	isRoundOver: false,
+	passed: null,
+});
+
+const FAKE: DrillCallbacks<FakeState> = { deal: dealing([Mino.O, Mino.O, Mino.O]), judge: judgeRound };
+
+const NEXT_ROUND: MistakePolicy<FakeState> = {
+	restart: ({ stage }) => (stage === RESTART ? startOn(stage) : null),
+	resumes: false,
 };
 
-const started = (drill: Drill<FakeState> = FAKE): DrillSession<FakeState> => {
-	const session = createMutableState(createDrillSession(drill));
+const RESUME: MistakePolicy<FakeState> = { ...NEXT_ROUND, resumes: true };
 
-	dealDrill(session, drill, JUDGE);
+const started = (callbacks: DrillCallbacks<FakeState> = FAKE): DrillSession<FakeState> => {
+	const session = createMutableState(createDrillSession(startOn(PAUSE)));
+
+	dealDrill(session, callbacks, "same");
 
 	return session;
 };
@@ -149,7 +156,7 @@ const gate = (): { readonly opened: Promise<void>; readonly open: () => void } =
 };
 
 const gatedFirst =
-	(seen: Array<DrillLock>, opened: Promise<void>): Drill<FakeState>["judge"] =>
+	(seen: Array<DrillLock>, opened: Promise<void>): DrillCallbacks<FakeState>["judge"] =>
 	async (state, lock) => {
 		seen.push(lock);
 
@@ -159,7 +166,7 @@ const gatedFirst =
 	};
 
 const recording =
-	(seen: Array<DrillLock>): Drill<FakeState>["judge"] =>
+	(seen: Array<DrillLock>): DrillCallbacks<FakeState>["judge"] =>
 	(state, lock) => {
 		seen.push(lock);
 
@@ -252,12 +259,10 @@ describe("drill session", () => {
 	});
 
 	it("shows the board from before the lock when the mistake asks for it", async () => {
-		const showingBefore: Drill<FakeState>["judge"] = (state, lock) => {
+		const showingBefore: DrillCallbacks<FakeState>["judge"] = (state, lock) => {
 			const judgement = judgeRound(state, lock);
 
-			return judgement.verdict.ok
-				? judgement
-				: { ...judgement, verdict: { ...judgement.verdict, showsBefore: true } };
+			return judgement.ok ? judgement : { ...judgement, mistake: { ...judgement.mistake, showsBefore: true } };
 		};
 		const session = started({ ...FAKE, judge: showingBefore });
 
@@ -273,8 +278,8 @@ describe("drill session", () => {
 
 	it("retries a failure from its piece's spawn, keeping the failure, and judges the next lock from there", async () => {
 		const seen: Array<DrillLock> = [];
-		const drill = { ...FAKE, judge: recording(seen) };
-		const session = started(drill);
+		const callbacks = { ...FAKE, judge: recording(seen) };
+		const session = started(callbacks);
 
 		play(session.game, FIRST);
 		play(session.game, WRONG);
@@ -282,7 +287,7 @@ describe("drill session", () => {
 
 		expect(session.state).toMatchObject({ passes: 1, failures: 1 });
 
-		retryMistake(session, drill, JUDGE);
+		retryMistake(session, callbacks);
 
 		expect(session.status).toBe("playing");
 		expect(session.mistake).toBeNull();
@@ -312,7 +317,7 @@ describe("drill session", () => {
 		expect(seen[0]?.after).toMatchObject({ hold: Mino.O });
 		expect(session.status).toBe("mistake");
 
-		retryMistake(session, FAKE, JUDGE);
+		retryMistake(session, FAKE);
 
 		expect(session.game.hold).toBeNull();
 		expect(session.game.falling.mino).toBe(Mino.O);
@@ -320,11 +325,10 @@ describe("drill session", () => {
 
 	it("plays app-owned pieces with the player's input off and gives the player's next piece back", async () => {
 		const spawns: Array<SearchState> = [];
-		const owning: Drill<FakeState> = {
+		const owning: DrillCallbacks<FakeState> = {
 			...FAKE,
 			deal: dealing([Mino.T, Mino.O, Mino.T, Mino.O]),
-			judge: (state) => ({ verdict: { ok: true }, next: { ...state, placed: state.placed + 1 } }),
-			isRoundOver: () => false,
+			judge: passEvery,
 			owns: (_state, mino) => mino === Mino.T,
 			delegate: (_state, spawn) => {
 				spawns.push(spawn);
@@ -383,7 +387,7 @@ describe("drill session", () => {
 		expect(session.status).toBe("mistake");
 		expect(session.mistake).toEqual({ kind: "top-out", title: "Top out", placed: null, best: null });
 
-		retryMistake(session, FAKE, JUDGE);
+		retryMistake(session, FAKE);
 
 		expect(filled(session.game)).toBe(0);
 		expect(session.state).toMatchObject({ placed: 0, passes: 0 });
@@ -404,13 +408,13 @@ describe("drill session", () => {
 
 	it("resumes from the failed lock when the drill continues in place", async () => {
 		const seen: Array<DrillLock> = [];
-		const resuming: Drill<FakeState> = { ...FAKE, judge: recording(seen), onContinue: "resume" };
-		const session = started(resuming);
+		const callbacks = { ...FAKE, judge: recording(seen) };
+		const session = started(callbacks);
 
 		play(session.game, FIRST);
 		play(session.game, WRONG);
 		await settle();
-		continueDrill(session, resuming, JUDGE);
+		continueDrill(session, callbacks, RESUME);
 
 		expect(session.status).toBe("playing");
 		expect(filled(session.game)).toBe(8);
@@ -428,14 +432,14 @@ describe("drill session", () => {
 
 		play(session.game, WRONG);
 		await settle();
-		retryMistake(session, FAKE, JUDGE);
-		dealDrill(session, FAKE, JUDGE);
+		retryMistake(session, FAKE);
+		dealDrill(session, FAKE, "same");
 
 		expect(session.state).toMatchObject({ round: 0, failures: 1 });
 
 		play(session.game, WRONG);
 		await settle();
-		continueDrill(session, FAKE, JUDGE);
+		continueDrill(session, FAKE, NEXT_ROUND);
 
 		expect(session.state).toMatchObject({ round: 1, failures: 2 });
 	});
@@ -443,11 +447,11 @@ describe("drill session", () => {
 	it("resets the state on a restart-mode continue", async () => {
 		const session = started();
 
-		setStage(session, FAKE, JUDGE, RESTART);
+		startDrill(session, FAKE, startOn(RESTART));
 		play(session.game, FIRST);
 		play(session.game, WRONG);
 		await settle();
-		continueDrill(session, FAKE, JUDGE);
+		continueDrill(session, FAKE, NEXT_ROUND);
 
 		expect(session.status).toBe("playing");
 		expect(session.state).toEqual({ stage: "restart", round: 0, placed: 0, passes: 0, failures: 0 });
@@ -455,18 +459,18 @@ describe("drill session", () => {
 
 	it("restarts the run on a retry mid-piece in a restart-mode stage and only the piece in a pause-mode one", async () => {
 		const seen: Array<DrillLock> = [];
-		const drill = { ...FAKE, judge: recording(seen) };
-		const session = started(drill);
+		const callbacks = { ...FAKE, judge: recording(seen) };
+		const session = started(callbacks);
 
 		play(session.game, FIRST);
 		await settle();
 		session.game.press("moveRight");
 		session.game.step(2);
-		retryDrill(session, drill, JUDGE);
+		retryDrill(session, callbacks, NEXT_ROUND);
 
 		expect(session.state).toMatchObject({ round: 0, placed: 1, passes: 1 });
 		expect(filled(session.game)).toBe(4);
-		expect(session.game.falling.blocks).toEqual(started(drill).game.falling.blocks);
+		expect(session.game.falling.blocks).toEqual(started(callbacks).game.falling.blocks);
 
 		play(session.game, SECOND);
 		await settle();
@@ -477,12 +481,12 @@ describe("drill session", () => {
 		]);
 		expect(session.clears).toBe(1);
 
-		setStage(session, drill, JUDGE, RESTART);
+		startDrill(session, callbacks, startOn(RESTART));
 		play(session.game, FIRST);
 		await settle();
 		session.game.press("moveRight");
 		session.game.step(2);
-		retryDrill(session, drill, JUDGE);
+		retryDrill(session, callbacks, NEXT_ROUND);
 
 		expect(session.status).toBe("playing");
 		expect(session.state).toEqual({ stage: "restart", round: 0, placed: 0, passes: 0, failures: 0 });
@@ -492,7 +496,7 @@ describe("drill session", () => {
 		const session = started();
 		const stale = session.game;
 
-		dealDrill(session, FAKE, JUDGE);
+		dealDrill(session, FAKE, "same");
 		play(stale, WRONG);
 		await settle();
 
@@ -504,12 +508,12 @@ describe("drill session", () => {
 	it("ignores a verdict that arrives after its game was dealt away", async () => {
 		const seen: Array<DrillLock> = [];
 		const { opened, open } = gate();
-		const drill = { ...FAKE, judge: gatedFirst(seen, opened) };
-		const session = started(drill);
+		const callbacks = { ...FAKE, judge: gatedFirst(seen, opened) };
+		const session = started(callbacks);
 
 		play(session.game, WRONG);
 		await settle();
-		dealDrill(session, drill, JUDGE);
+		dealDrill(session, callbacks, "same");
 		open();
 		await settle();
 
@@ -526,19 +530,17 @@ describe("drill session", () => {
 
 		expect(session.passed).toEqual(["pause"]);
 
-		setStage(session, FAKE, JUDGE, RESTART);
+		startDrill(session, FAKE, startOn(RESTART));
 
-		expect(session.stage).toBe(RESTART);
 		expect(session.state).toEqual({ stage: "restart", round: 0, placed: 0, passes: 0, failures: 0 });
 		expect(session.passed).toEqual(["pause"]);
 	});
 
 	it("plays an app-owned piece from its spawn when a direction is held through the player's hard drop", async () => {
-		const owning: Drill<FakeState> = {
+		const owning: DrillCallbacks<FakeState> = {
 			...FAKE,
 			deal: dealing([Mino.O, Mino.T, Mino.O, Mino.O]),
-			judge: (state) => ({ verdict: { ok: true }, next: { ...state, placed: state.placed + 1 } }),
-			isRoundOver: () => false,
+			judge: passEvery,
 			owns: (_state, mino) => mino === Mino.T,
 			delegate: () => Promise.resolve(dropSteps(T_MIDDLE)),
 		};
@@ -562,11 +564,10 @@ describe("drill session", () => {
 
 	it("gives an app-owned piece that comes out of hold to the app", async () => {
 		const spawns: Array<SearchState> = [];
-		const owning: Drill<FakeState> = {
+		const owning: DrillCallbacks<FakeState> = {
 			...FAKE,
 			deal: dealing([Mino.O, Mino.T, Mino.O, Mino.O]),
-			judge: (state) => ({ verdict: { ok: true }, next: { ...state, placed: state.placed + 1 } }),
-			isRoundOver: () => false,
+			judge: passEvery,
 			owns: (_state, mino) => mino === Mino.T,
 			delegate: (_state, spawn) => {
 				spawns.push(spawn);
@@ -597,14 +598,13 @@ describe("drill session", () => {
 	});
 
 	it("offers no resume after a failing lock that also topped out", async () => {
-		const failing: Drill<FakeState> = {
-			...FAKE,
+		const failing: DrillCallbacks<FakeState> = {
 			deal: dealing(Array.from({ length: 30 }, () => Mino.O)),
 			judge: (state, { event }) => ({
-				verdict: { ok: false, kind: "spot", title: "Wrong spot", placed: event.cells, best: null },
+				ok: false,
 				next: { ...state, failures: state.failures + 1 },
+				mistake: { kind: "spot", title: "Wrong spot", placed: event.cells, best: null },
 			}),
-			onContinue: "resume",
 		};
 		const session = started(failing);
 		let toppedOut = false;
@@ -612,18 +612,18 @@ describe("drill session", () => {
 		session.game.on("topout", () => (toppedOut = true));
 
 		for (let lock = 0; lock < 15 && !toppedOut; lock++) {
-			if (lock > 0) continueDrill(session, failing, JUDGE);
+			if (lock > 0) continueDrill(session, failing, RESUME);
 
 			tapKey(session.game, "hardDrop");
 			await settle();
 
 			expect(session.mistake?.kind).toBe("spot");
-			expect(canResume(session, failing)).toBe(!toppedOut);
+			expect(hasResume(session)).toBe(!toppedOut);
 		}
 
 		expect(toppedOut).toBe(true);
 
-		continueDrill(session, failing, JUDGE);
+		continueDrill(session, failing, RESUME);
 
 		expect(session.status).toBe("playing");
 		expect(session.state.round).toBe(1);
@@ -634,8 +634,7 @@ describe("drill session", () => {
 		const seen: Array<DrillLock> = [];
 		const { opened, open } = gate();
 		const delegated: Array<SearchState> = [];
-		const drill: Drill<FakeState> = {
-			...FAKE,
+		const callbacks: DrillCallbacks<FakeState> = {
 			deal: dealing([Mino.O, Mino.T, Mino.O]),
 			judge: gatedFirst(seen, opened),
 			owns: (_state, mino) => mino === Mino.T,
@@ -645,7 +644,7 @@ describe("drill session", () => {
 				return Promise.resolve(dropSteps(T_MIDDLE));
 			},
 		};
-		const session = started(drill);
+		const session = started(callbacks);
 
 		play(session.game, WRONG);
 		stopDrill(session);

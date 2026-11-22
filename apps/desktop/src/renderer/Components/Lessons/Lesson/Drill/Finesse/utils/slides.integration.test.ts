@@ -16,7 +16,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { FINESSE_SLIDES, slideNotes } from "./slides";
 import { FINESSE_TARGETS, pieceSetup, targetPlacement } from "./targets";
-import type { Player } from "../../models/Drill";
+import type { Player } from "../../models/Player";
 
 const PLAYERS: ReadonlyArray<Player> = [
 	{ handling: DEFAULT_CONFIG.handling, allow180: true },

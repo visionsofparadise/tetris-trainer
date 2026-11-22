@@ -81,6 +81,7 @@ export const WELLS_DRILL: Drill<WellsState, WellStage> = {
 	stages: WELL_STAGES,
 	words: WORDS,
 	start: startWells,
+	stageOf: ({ stage }) => stage,
 	deal: (state, player, round) => {
 		const next = round === "next" ? nextRound(state) : replayRound(state);
 

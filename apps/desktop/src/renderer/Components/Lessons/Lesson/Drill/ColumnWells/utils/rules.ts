@@ -10,7 +10,7 @@ import {
 } from "@tetris-trainer/game";
 import { deadRows } from "./boardFacts";
 import type { WellStage } from "./stages";
-import type { Player } from "../../models/Drill";
+import type { Player } from "../../models/Player";
 
 export const WELLS_GRAVITY = 0.02;
 

@@ -1,7 +1,7 @@
 import { DEFAULT_CONFIG, Mino, type GameKey, type KeyPress, type Orientation } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
 import { findFault, wrongSpot, type Attempt } from "./faults";
-import type { Player } from "../../models/Drill";
+import type { Player } from "../../models/Player";
 
 const WITH_180: Player = { handling: DEFAULT_CONFIG.handling, allow180: true };
 const WITHOUT_180: Player = { ...WITH_180, allow180: false };

@@ -13,7 +13,8 @@ import { createMutableState } from "opshot";
 import { describe, expect, it } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
 import { searchStateOf } from "../../utils/searchStateOf";
-import { createDrillSession, setStage } from "../../utils/drillSession";
+import { drillCallbacks } from "../../utils/drillAdapter";
+import { createDrillSession, dealDrill } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
 import { openingGame, type WellsOpening } from "./boards";
 import { DEV_BOARDS, devOpening, type DevBoardName } from "./devBoards";
@@ -21,9 +22,8 @@ import { callLock, type WellsCall } from "./judge";
 import { moverOf, THREE_SIDE } from "./rules";
 import { wellStage, type WellStageId } from "./stages";
 import { playAsUser } from "./userPlay";
-import { startWells, WELLS_DRILL, type WellsState } from "./wellsDrill";
-import type { Drill, JudgeContext } from "../../models/Drill";
-import type { WellStage } from "./stages";
+import { startWells, WELLS_DRILL } from "./wellsDrill";
+import type { JudgeContext } from "../../models/Drill";
 
 const JUDGE: JudgeContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
 
@@ -199,13 +199,11 @@ describe("Column wells judge", () => {
 
 	it("leaves a delegated stage 2 piece to the app and passes it", async () => {
 		const opening: WellsOpening = { board: [], queue: [Mino.T, Mino.O, Mino.J, Mino.L, Mino.S, Mino.Z], seed: 1 };
-		const drill: Drill<WellsState, WellStage> = {
-			...WELLS_DRILL,
-			start: (stage, seed) => ({ ...startWells(stage, seed), opening }),
-		};
-		const session = createMutableState(createDrillSession(drill));
+		const session = createMutableState(
+			createDrillSession({ ...startWells(wellStage("three-side"), opening.seed), opening }),
+		);
 
-		setStage(session, drill, JUDGE, wellStage("three-side"));
+		dealDrill(session, drillCallbacks(WELLS_DRILL, JUDGE), "same");
 
 		expect(session.owner).toBe("demo");
 

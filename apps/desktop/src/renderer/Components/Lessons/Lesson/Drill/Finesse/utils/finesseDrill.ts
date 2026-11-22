@@ -58,6 +58,14 @@ export const FINESSE_STAGES: ReadonlyArray<FinesseStage> = [
 	},
 ];
 
+const finesseStage = (id: FinesseStageId): FinesseStage => {
+	const stage = FINESSE_STAGES.find((candidate) => candidate.id === id);
+
+	if (!stage) throw new Error(`No Finesse stage ${id}`);
+
+	return stage;
+};
+
 const MODULUS = 2147483647;
 
 const MULTIPLIER = 16807;
@@ -165,6 +173,7 @@ export const FINESSE_DRILL: Drill<FinesseState, FinesseStage> = {
 	stages: FINESSE_STAGES,
 	words: WORDS,
 	start: (stage, seed) => startFinesse(stage.id, seed),
+	stageOf: ({ stage }) => finesseStage(stage),
 	deal: (state, player, round) => {
 		const next = round === "next" ? draw(state) : state;
 

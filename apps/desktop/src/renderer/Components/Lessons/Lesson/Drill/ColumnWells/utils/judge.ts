@@ -20,7 +20,9 @@ import { isStrictSubset, judgedAlternatives, passingMoves, pickMove, turnOptions
 import { goalOf, isOverCeiling, isWellMove, isWrongSide, moverOf, wellsRules } from "./rules";
 import type { WellStage } from "./stages";
 import type { SearchClient } from "../../../../../../models/SearchClient";
-import type { DrillLock, DrillMistake, JudgeContext } from "../../models/Drill";
+import type { JudgeContext } from "../../models/Drill";
+import type { DrillMistake } from "../../models/DrillMistake";
+import type { DrillLock } from "../../utils/drillSession";
 
 export interface Searched {
 	readonly state: SearchState;

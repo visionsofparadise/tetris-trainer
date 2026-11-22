@@ -2,13 +2,16 @@ import { DEFAULT_CONFIG, type PlaceEvent, type ScriptStep } from "@tetris-traine
 import { createMutableState } from "opshot";
 import { describe, expect, it } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
+import { drillCallbacks, drillPolicy, watchDeal } from "../../utils/drillAdapter";
+import { retryDrill } from "../../utils/drillRecovery";
+import { createDrillSession, dealDrill, type DrillSession } from "../../utils/drillSession";
 import { createDrillWatch, dealDrillWatch } from "../../utils/drillWatch";
-import { createDrillSession, retryDrill, setStage, type DrillSession } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
+import { randomSeed } from "../../utils/randomSeed";
 import { meetsGoal } from "./goal";
 import { landingOf } from "./judge";
 import { targetDrill, type TargetStage, type TargetState } from "./targetDrill";
-import type { JudgeContext } from "../../models/Drill";
+import type { JudgeContext, WatchRound } from "../../models/Drill";
 
 const PLAYER = playerOf(DEFAULT_CONFIG);
 
@@ -38,6 +41,8 @@ const STAGES: ReadonlyArray<TargetStage> = [SPIN, SLIDE];
 
 const DRILL = targetDrill({ stages: STAGES, watch: ["tsd", "tuck"] });
 
+const CALLBACKS = drillCallbacks(DRILL, JUDGE);
+
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 interface Described {
@@ -45,10 +50,10 @@ interface Described {
 	readonly miss: ReadonlyArray<ScriptStep>;
 }
 
-const described = (session: DrillSession<TargetState, TargetStage>): Described =>
+const described = (session: DrillSession<TargetState>): Described =>
 	JSON.parse(DRILL.describe(session.state, PLAYER)) as Described;
 
-const lockKeys = async (session: DrillSession<TargetState, TargetStage>, keys: ReadonlyArray<ScriptStep>) => {
+const lockKeys = async (session: DrillSession<TargetState>, keys: ReadonlyArray<ScriptStep>) => {
 	const { game } = session;
 	let placed = false;
 
@@ -60,10 +65,10 @@ const lockKeys = async (session: DrillSession<TargetState, TargetStage>, keys: R
 	await settle();
 };
 
-const started = (stage: TargetStage): DrillSession<TargetState, TargetStage> => {
-	const session = createMutableState(createDrillSession(DRILL));
+const started = (stage: TargetStage): DrillSession<TargetState> => {
+	const session = createMutableState(createDrillSession(DRILL.start(stage, randomSeed())));
 
-	setStage(session, DRILL, JUDGE, stage);
+	dealDrill(session, CALLBACKS, "same");
 
 	return session;
 };
@@ -112,7 +117,7 @@ describe("target drill", () => {
 
 		const missed = session.state.round;
 
-		retryDrill(session, DRILL, JUDGE);
+		retryDrill(session, CALLBACKS, drillPolicy(DRILL));
 
 		expect(session.status).toBe("playing");
 		expect(session.state.round).toBe(missed);
@@ -120,13 +125,13 @@ describe("target drill", () => {
 	});
 
 	it("plays a passing move in Watch", async () => {
-		const watch = createDrillWatch();
+		const watch = createDrillWatch<WatchRound>();
 		const deal = DRILL.watch;
 		let placed: PlaceEvent | null = null;
 
 		if (!deal) throw new Error("The drill has no Watch");
 
-		dealDrillWatch(watch, deal, JUDGE);
+		dealDrillWatch(watch, watchDeal(deal(PLAYER, JUDGE.search, 0)));
 		watch.game.on("place", (event) => (placed = event));
 		await settle();
 
@@ -134,7 +139,7 @@ describe("target drill", () => {
 
 		if (placed === null) throw new Error("The Watch piece never locked");
 
-		expect(watch.narration[0]).toBe("T-spin double");
+		expect(watch.round?.narration[0]).toBe("T-spin double");
 		expect(meetsGoal({ kind: "spin", spin: "normal", lines: 2 }, landingOf(placed))).toBe(true);
 	});
 });

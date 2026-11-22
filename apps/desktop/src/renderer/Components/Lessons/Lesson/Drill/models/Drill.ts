@@ -1,43 +1,18 @@
+import type { DrillMistake } from "./DrillMistake";
+import type { Player } from "./Player";
 import type { SearchClient } from "../../../../../models/SearchClient";
 import type { BoardMark } from "../../../../Play/Board";
 import type { BoardOverlay } from "../../../../Play/Board";
-import type {
-	Block,
-	Game,
-	Handling,
-	Piece,
-	PlaceEvent,
-	Placement,
-	ScriptStep,
-	SearchState,
-	SimBoard,
-} from "@tetris-trainer/game";
-
-export interface Player {
-	readonly handling: Handling;
-	readonly allow180: boolean;
-}
-
-interface DrillHint {
-	readonly best: Placement | null;
-}
-
-export interface KeyComparison {
-	readonly yours: ReadonlyArray<ScriptStep>;
-	readonly minimal: ReadonlyArray<ScriptStep>;
-}
-
-export interface DrillMistake extends DrillHint {
-	readonly kind: string;
-	readonly title: string;
-	readonly detail?: string;
-	readonly keys?: KeyComparison;
-	readonly overlays?: ReadonlyArray<BoardOverlay>;
-	readonly placed: ReadonlyArray<Block> | null;
-	readonly showsBefore?: boolean;
-}
+import type { DrillLock, DrillRound } from "../utils/drillSession";
+import type { WatchDeal } from "../utils/drillWatch";
+import type { Game, Piece, ScriptStep, SearchState, SimBoard } from "@tetris-trainer/game";
 
 type DrillVerdict = { readonly ok: true } | ({ readonly ok: false } & DrillMistake);
+
+interface DrillRuling<S> {
+	readonly verdict: DrillVerdict;
+	readonly next: S;
+}
 
 export interface DrillStage {
 	readonly id: string;
@@ -46,27 +21,9 @@ export interface DrillStage {
 	readonly onMistake: "pause" | "restart";
 }
 
-export type DrillRound = "same" | "next";
-
-interface DrillDeal<S> {
-	readonly game: Game;
-	readonly state: S;
-}
-
-export interface DrillLock {
-	readonly event: PlaceEvent;
-	readonly before: SearchState;
-	readonly after: SearchState;
-}
-
 export interface JudgeContext {
 	readonly player: Player;
 	readonly search: SearchClient;
-}
-
-export interface DrillJudgement<S> {
-	readonly verdict: DrillVerdict;
-	readonly next: S;
 }
 
 export interface DrillWords {
@@ -75,26 +32,21 @@ export interface DrillWords {
 	readonly why: string;
 }
 
-interface WatchTurn {
-	readonly steps: ReadonlyArray<ScriptStep>;
-	readonly line: string | null;
-}
-
-interface WatchRound {
-	readonly game: Game;
-	readonly locks: number;
+export interface WatchRound extends Omit<WatchDeal<unknown>, "round"> {
 	readonly marks: ReadonlyArray<BoardMark>;
 	readonly overlays?: (board: SimBoard) => ReadonlyArray<BoardOverlay>;
 	readonly narration: ReadonlyArray<string>;
-	readonly play: (spawn: SearchState, signal: AbortSignal) => Promise<WatchTurn>;
 }
+
+export type DealWatch = (player: Player, search: SearchClient, round: number) => WatchRound;
 
 export interface Drill<S, T extends DrillStage = DrillStage> {
 	readonly stages: ReadonlyArray<T>;
 	readonly words: DrillWords;
 	readonly start: (stage: T, seed: number) => S;
-	readonly deal: (state: S, player: Player, round: DrillRound) => DrillDeal<S>;
-	readonly judge: (state: S, lock: DrillLock, context: JudgeContext) => DrillJudgement<S> | Promise<DrillJudgement<S>>;
+	readonly stageOf: (state: S) => T;
+	readonly deal: (state: S, player: Player, round: DrillRound) => { readonly game: Game; readonly state: S };
+	readonly judge: (state: S, lock: DrillLock, context: JudgeContext) => DrillRuling<S> | Promise<DrillRuling<S>>;
 	readonly isRoundOver: (state: S) => boolean;
 	readonly isPassed: (state: S) => boolean;
 	readonly progress: (state: S) => { readonly label: string; readonly value: string };
@@ -104,5 +56,5 @@ export interface Drill<S, T extends DrillStage = DrillStage> {
 	readonly owns?: (state: S, mino: Piece) => boolean;
 	readonly delegate?: (state: S, spawn: SearchState, context: JudgeContext) => Promise<ReadonlyArray<ScriptStep>>;
 	readonly onContinue: "next-round" | "resume";
-	readonly watch?: (player: Player, search: SearchClient, round: number) => WatchRound;
+	readonly watch?: DealWatch;
 }

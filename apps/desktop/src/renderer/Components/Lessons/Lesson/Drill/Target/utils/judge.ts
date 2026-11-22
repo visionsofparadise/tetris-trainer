@@ -1,7 +1,8 @@
 import { cellsKey, generateMoves, type Move, type PlaceEvent, type SimBoard } from "@tetris-trainer/game";
 import { moveRules, type TargetRound } from "./families";
 import { meetsGoal, passingMoves, type Goal, type Landing } from "./goal";
-import type { DrillMistake, Player } from "../../models/Drill";
+import type { DrillMistake } from "../../models/DrillMistake";
+import type { Player } from "../../models/Player";
 
 type Call = Pick<DrillMistake, "kind" | "title" | "detail">;
 

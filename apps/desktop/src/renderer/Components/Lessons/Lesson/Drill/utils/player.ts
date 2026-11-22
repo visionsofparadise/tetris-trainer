@@ -1,4 +1,4 @@
-import type { Player } from "../models/Drill";
+import type { Player } from "../models/Player";
 import type { TetrioConfig } from "@tetris-trainer/game";
 
 export const playerOf = ({ handling, controls }: TetrioConfig): Player => ({
