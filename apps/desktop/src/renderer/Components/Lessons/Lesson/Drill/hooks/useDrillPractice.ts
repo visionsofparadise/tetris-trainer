@@ -1,16 +1,11 @@
 import { createMutableState } from "opshot";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { continueDrill, retryDrill, type MistakePolicy } from "../utils/drillRecovery";
-import {
-	createDrillSession,
-	dealDrill,
-	startDrill,
-	stopDrill,
-	type DrillCallbacks,
-	type DrillSession,
-} from "../utils/drillSession";
+import { continueDrill, retryDrill } from "../utils/drillRecovery";
+import { createDrillSession, dealDrill, startDrill, stopDrill, type DrillSession } from "../utils/drillSession";
+import type { DrillCallbacks } from "../models/DrillCallbacks";
+import type { MistakePolicy } from "../models/MistakePolicy";
 
-export interface DrillPractice<S> {
+export interface PracticeHandle<S> {
 	readonly session: DrillSession<S>;
 	readonly onRetry: () => void;
 	readonly onContinue: () => void;
@@ -21,7 +16,7 @@ export const useDrillPractice = <S>(
 	start: () => S,
 	callbacks: () => DrillCallbacks<S>,
 	policy: MistakePolicy<S>,
-): DrillPractice<S> => {
+): PracticeHandle<S> => {
 	const [session] = useState(() => createMutableState<DrillSession<S>>(createDrillSession(start())));
 
 	useEffect(() => {

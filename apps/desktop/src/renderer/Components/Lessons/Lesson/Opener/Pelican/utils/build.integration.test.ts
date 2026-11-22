@@ -11,7 +11,7 @@ import {
 	retryMistake,
 	type PracticeSession,
 } from "../../utils/practiceSession";
-import { slideProblems } from "../../../utils/slideChecks";
+import { slideProblems } from "../../utils/slideChecks";
 import { PELICAN_BUILD } from "./build";
 import { PELICAN_SLIDES } from "./slides";
 

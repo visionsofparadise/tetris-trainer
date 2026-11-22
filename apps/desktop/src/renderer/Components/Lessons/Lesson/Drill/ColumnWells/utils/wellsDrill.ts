@@ -1,13 +1,14 @@
-import { LIVE_BUDGET, type Game, type ScriptStep, type SearchState } from "@tetris-trainer/game";
+import { LIVE_BUDGET, type ScriptStep, type SearchState } from "@tetris-trainer/game";
 import { randomSeed } from "../../utils/randomSeed";
 import { nextSeed, openingFor, openingGame, type WellsOpening } from "./boards";
-import { callLock, type Searched, type WellsContext } from "./judge";
+import { callLock, type Searched } from "./judge";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, moverOf, wellsRules } from "./rules";
 import type { WellStage } from "./stages";
+import type { DrillCallbacks, DrillDeal, DrillJudgement, DrillLock, DrillRound } from "../../models/DrillCallbacks";
+import type { MistakePolicy } from "../../models/MistakePolicy";
 import type { Player } from "../../models/Player";
-import type { MistakePolicy } from "../../utils/drillRecovery";
-import type { DrillCallbacks, DrillJudgement, DrillLock, DrillRound } from "../../utils/drillSession";
+import type { WellsContext } from "../models/WellsContext";
 
 export interface WellsState {
 	readonly stage: WellStage;
@@ -44,11 +45,7 @@ export const isGoalMet = ({ stage, lines, mistakes }: WellsState, ready: boolean
 	return lines >= stage.lines && (stage.onMistake === "pause" || mistakes === 0);
 };
 
-export const dealWells = (
-	state: WellsState,
-	player: Player,
-	round: DrillRound,
-): { readonly game: Game; readonly state: WellsState } => {
+export const dealWells = (state: WellsState, player: Player, round: DrillRound): DrillDeal<WellsState> => {
 	const next = round === "next" ? nextRound(state) : replayRound(state);
 
 	return { game: openingGame(next.opening, player.handling), state: next };

@@ -10,7 +10,7 @@ export function Pelican(screen: LessonScreenProps) {
 
 	if (id === "learn") return <FirstBagLearn build={PELICAN_BUILD} slides={PELICAN_SLIDES} {...screen} />;
 
-	if (id === "watch") return <FirstBagWatch build={PELICAN_BUILD} name={screen.lesson.title} {...screen} />;
+	if (id === "watch") return <FirstBagWatch build={PELICAN_BUILD} {...screen} />;
 
 	return <FirstBagPractice build={PELICAN_BUILD} {...screen} />;
 }

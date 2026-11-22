@@ -10,7 +10,7 @@ export function TkiMirrored(screen: LessonScreenProps) {
 
 	if (id === "learn") return <FirstBagLearn build={TKI_MIRRORED_BUILD} slides={TKI_MIRRORED_SLIDES} {...screen} />;
 
-	if (id === "watch") return <FirstBagWatch build={TKI_MIRRORED_BUILD} name={screen.lesson.title} {...screen} />;
+	if (id === "watch") return <FirstBagWatch build={TKI_MIRRORED_BUILD} {...screen} />;
 
 	return <FirstBagPractice build={TKI_MIRRORED_BUILD} {...screen} />;
 }

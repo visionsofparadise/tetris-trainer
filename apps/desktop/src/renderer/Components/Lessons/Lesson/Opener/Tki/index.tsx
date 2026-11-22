@@ -10,7 +10,7 @@ export function Tki(screen: LessonScreenProps) {
 
 	if (id === "learn") return <FirstBagLearn build={TKI_BUILD} slides={TKI_SLIDES} {...screen} />;
 
-	if (id === "watch") return <FirstBagWatch build={TKI_BUILD} name={screen.lesson.title} {...screen} />;
+	if (id === "watch") return <FirstBagWatch build={TKI_BUILD} {...screen} />;
 
 	return <FirstBagPractice build={TKI_BUILD} {...screen} />;
 }

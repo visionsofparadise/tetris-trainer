@@ -1,19 +1,8 @@
-import { simBoardOf, type Game, type ScriptStep, type SearchState, type SimBoard } from "@tetris-trainer/game";
+import { simBoardOf, type Game, type SimBoard } from "@tetris-trainer/game";
 import { ignore } from "opshot";
 import { pausedGame } from "./pausedGame";
 import { searchStateOf } from "./searchStateOf";
-
-interface WatchTurn {
-	readonly steps: ReadonlyArray<ScriptStep>;
-	readonly line: string | null;
-}
-
-export interface WatchDeal<R> {
-	readonly round: R;
-	readonly game: Game;
-	readonly locks: number;
-	readonly play: (spawn: SearchState, signal: AbortSignal) => Promise<WatchTurn>;
-}
+import type { WatchDeal } from "../models/WatchDeal";
 
 export interface DrillWatchSession<R> {
 	game: Game;

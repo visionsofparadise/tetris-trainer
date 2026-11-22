@@ -3,14 +3,9 @@ import { randomSeed } from "../../utils/randomSeed";
 import { targetRound, type FamilyId } from "./families";
 import { goalName } from "./goal";
 import { passingMove, roundGame, roundMarks } from "./targetDrill";
-import type { BoardMark } from "../../../../../Play/Board";
+import type { MarkedRound } from "../../models/MarkedRound";
 import type { Player } from "../../models/Player";
-import type { WatchDeal } from "../../utils/drillWatch";
-
-export interface TargetWatchRound {
-	readonly marks: ReadonlyArray<BoardMark>;
-	readonly narration: ReadonlyArray<string>;
-}
+import type { WatchDeal, WatchTurn } from "../../models/WatchDeal";
 
 const DEMO_PLAYER: Player = { handling: DEMO_HANDLING, allow180: false };
 
@@ -47,10 +42,10 @@ const timedKeys = (keys: ReadonlyArray<ScriptStep>): Array<ScriptStep> =>
 		wait: index === 0 ? FIRST_WAIT : index === keys.length - 1 ? DROP_WAIT : KEY_WAIT,
 	}));
 
-export const targetWatch = (family: FamilyId): WatchDeal<TargetWatchRound> => {
+export const targetWatch = (family: FamilyId): WatchDeal<MarkedRound> => {
 	const round = targetRound(family, randomSeed());
 	const keys = passingMove(round, DEMO_PLAYER)?.keys ?? [{ tap: "hardDrop" }];
-	const turn = { steps: timedKeys(keys), line: null };
+	const turn: WatchTurn = { steps: timedKeys(keys), line: null };
 
 	return {
 		round: { marks: roundMarks(round), narration: [goalName(round.goal, round.mino), ...keys.map(stepWord)] },

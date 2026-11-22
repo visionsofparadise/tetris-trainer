@@ -5,7 +5,7 @@ import { planScript } from "../../utils/openerScript";
 import { categorize, ordersByCategory, type Category } from "../../utils/orders";
 import { plan } from "../../utils/planner";
 import { declareImpossible, dealPractice, initialPractice, type PracticeSession } from "../../utils/practiceSession";
-import { slideProblems } from "../../../utils/slideChecks";
+import { slideProblems } from "../../utils/slideChecks";
 import { NUMBER_ONE_BUILD } from "./build";
 import { NUMBER_ONE_SLIDES } from "./slides";
 

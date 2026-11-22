@@ -11,7 +11,7 @@ import {
 } from "@tetris-trainer/game";
 import { createMutableState, flush, subscribe, type Operation } from "opshot";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { continueDrill, retryDrill, type MistakePolicy } from "./drillRecovery";
+import { canResume, continueDrill, retryDrill } from "./drillRecovery";
 import {
 	createDrillSession,
 	dealDrill,
@@ -19,11 +19,11 @@ import {
 	retryMistake,
 	startDrill,
 	stopDrill,
-	type DrillCallbacks,
-	type DrillJudgement,
-	type DrillLock,
 	type DrillSession,
 } from "./drillSession";
+import type { DrillCallbacks, DrillJudgement, DrillLock } from "../models/DrillCallbacks";
+import type { MistakePolicy } from "../models/MistakePolicy";
+import type { PracticeMode } from "../models/PracticeMode";
 
 interface FakeState {
 	readonly stage: string;
@@ -98,6 +98,8 @@ const NEXT_ROUND: MistakePolicy<FakeState> = {
 };
 
 const RESUME: MistakePolicy<FakeState> = { ...NEXT_ROUND, resumes: true };
+
+const RESUMING: PracticeMode = { isRestart: false, resumes: true };
 
 const started = (callbacks: DrillCallbacks<FakeState> = FAKE): DrillSession<FakeState> => {
 	const session = createMutableState(createDrillSession(startOn(PAUSE)));
@@ -628,6 +630,27 @@ describe("drill session", () => {
 		expect(session.status).toBe("playing");
 		expect(session.state.round).toBe(1);
 		expect(filled(session.game)).toBe(0);
+	});
+
+	it("can resume only a mistake with a resume point, in a mode that resumes and does not restart", async () => {
+		const session = started();
+
+		expect(canResume(session, RESUMING)).toBe(false);
+
+		play(session.game, WRONG);
+		await settle();
+
+		expect(session.status).toBe("mistake");
+		expect(canResume(session, RESUMING)).toBe(true);
+		expect(canResume(session, { ...RESUMING, isRestart: true })).toBe(false);
+		expect(canResume(session, { ...RESUMING, resumes: false })).toBe(false);
+
+		retryMistake(session, FAKE);
+		session.game.addGarbage({ column: 0, amount: 40 });
+		await settle();
+
+		expect(session.mistake?.kind).toBe("top-out");
+		expect(canResume(session, RESUMING)).toBe(false);
 	});
 
 	it("applies no judgement and plays no app piece once stopped", async () => {

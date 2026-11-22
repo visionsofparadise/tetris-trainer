@@ -1,6 +1,6 @@
 import type { SegmentedOption } from "../../Segmented";
 
-export interface TitledStage<T> {
+interface TitledStage<T> {
 	readonly id: T;
 	readonly title: string;
 }

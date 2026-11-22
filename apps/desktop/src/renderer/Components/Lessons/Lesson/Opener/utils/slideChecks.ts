@@ -1,6 +1,6 @@
 import { samePlacement, type Placement } from "@tetris-trainer/game";
-import { loadSlide } from "./loadSlide";
-import type { BoardSlide } from "../Slide";
+import { loadSlide } from "../../utils/loadSlide";
+import type { BoardSlide } from "../../Slide";
 
 const isShown = ({ board, marks }: BoardSlide, aim: Placement): boolean =>
 	[...board, ...marks].some((item) => "mino" in item && samePlacement(item, aim));

@@ -1,7 +1,7 @@
 import { scope } from "opshot/react";
 import { useCallback, useMemo } from "react";
-import { useDrillPractice, type DrillPractice } from "../hooks/useDrillPractice";
-import { PracticeFrame } from "../PracticeFrame";
+import { useDrillPractice, type PracticeHandle } from "../hooks/useDrillPractice";
+import { MarkedPractice } from "../MarkedPractice";
 import { playerOf } from "../utils/player";
 import { randomSeed } from "../utils/randomSeed";
 import { describeFinesse } from "./utils/describe";
@@ -11,36 +11,29 @@ import { FINESSE_STAGES, finesseStage, type FinesseStageId } from "./utils/stage
 import { targetMarks } from "./utils/targets";
 import type { LessonScreenProps } from "../../../../../models/Lesson";
 
-const LABELS = { next: "Next piece" };
-
 const startFirst = (): FinesseState => startFinesse("cells", randomSeed());
 
 interface PracticeViewProps extends LessonScreenProps {
-	readonly practice: DrillPractice<FinesseState>;
+	readonly practice: PracticeHandle<FinesseState>;
 	readonly onStage: (id: FinesseStageId) => void;
 }
 
 const PracticeView = scope<PracticeViewProps>(({ practice, onStage, ...screen }) => {
 	const { state } = practice.session;
-	const { id, goal, onMistake } = finesseStage(state.stage);
 	const { target } = state;
 
 	const marks = useMemo(() => targetMarks(target), [target]);
 
 	return (
-		<PracticeFrame
+		<MarkedPractice
 			practice={practice}
-			isRestart={onMistake === "restart"}
-			resumes={false}
-			labels={LABELS}
 			stages={FINESSE_STAGES}
-			stage={id}
-			goal={goal}
-			onStage={onStage}
+			stage={finesseStage(state.stage)}
 			progress={finesseProgress(state)}
-			probe={import.meta.env.DEV ? describeFinesse(state, playerOf(screen.context.settings.config)) : null}
 			marks={marks}
-			showNext={false}
+			next="Next piece"
+			probe={import.meta.env.DEV ? describeFinesse(state, playerOf(screen.context.settings.config)) : null}
+			onStage={onStage}
 			{...screen}
 		/>
 	);

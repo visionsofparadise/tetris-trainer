@@ -10,7 +10,7 @@ export function NumberOne(screen: LessonScreenProps) {
 
 	if (id === "learn") return <FirstBagLearn build={NUMBER_ONE_BUILD} slides={NUMBER_ONE_SLIDES} {...screen} />;
 
-	if (id === "watch") return <FirstBagWatch build={NUMBER_ONE_BUILD} name={screen.lesson.title} {...screen} />;
+	if (id === "watch") return <FirstBagWatch build={NUMBER_ONE_BUILD} {...screen} />;
 
 	return <FirstBagPractice build={NUMBER_ONE_BUILD} {...screen} />;
 }

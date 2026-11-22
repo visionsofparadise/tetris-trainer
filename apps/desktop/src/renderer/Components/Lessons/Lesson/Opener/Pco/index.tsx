@@ -10,7 +10,7 @@ export function Pco(screen: LessonScreenProps) {
 
 	if (id === "learn") return <FirstBagLearn build={PCO_BUILD} slides={PCO_SLIDES} {...screen} />;
 
-	if (id === "watch") return <FirstBagWatch build={PCO_BUILD} name={screen.lesson.title} {...screen} />;
+	if (id === "watch") return <FirstBagWatch build={PCO_BUILD} {...screen} />;
 
 	return <FirstBagPractice build={PCO_BUILD} {...screen} />;
 }

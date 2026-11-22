@@ -17,11 +17,12 @@ import { createDrillSession, dealDrill } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
 import { openingGame, type WellsOpening } from "./boards";
 import { DEV_BOARDS, devOpening, type DevBoardName } from "./devBoards";
-import { callLock, type WellsCall, type WellsContext } from "./judge";
+import { callLock, type WellsCall } from "./judge";
 import { moverOf, THREE_SIDE } from "./rules";
 import { wellStage, type WellStageId } from "./stages";
 import { playAsUser } from "./userPlay";
 import { startWells, wellsCallbacks } from "./wellsDrill";
+import type { WellsContext } from "../models/WellsContext";
 
 const JUDGE: WellsContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
 

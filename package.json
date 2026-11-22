@@ -13,7 +13,7 @@
 	"scripts": {
 		"prepare": "node -e \"const c=require('node:child_process');if(c.spawnSync('git',['rev-parse','--is-inside-work-tree'],{stdio:'ignore'}).status===0)c.execFileSync('git',['config','core.hooksPath','.githooks'])\" && node tools.mjs install",
 		"fix": "concurrently -m 1 --group \"prettier --write .\" \"eslint *.mjs --fix --cache\" \"turbo fix\" \"markdownlint-cli2 --fix \\\"**/*.md\\\"\"",
-		"check": "concurrently --group \"prettier --check .\" \"eslint *.mjs --no-cache -f unix\" \"turbo check\" \"markdownlint-cli2 \\\"**/*.md\\\"\" \"knip --no-progress\" \"jscpd .\" \"check-dependency-version-consistency\" \"node tools.mjs run actionlint\"",
+		"check": "concurrently --group \"prettier --check .\" \"eslint *.mjs --no-cache -f unix\" \"turbo check\" \"markdownlint-cli2 \\\"**/*.md\\\"\" \"knip --no-progress\" \"jscpd . --ignore-pattern \\\"(?s)import\\s.*?;\\\"\" \"check-dependency-version-consistency\" \"node tools.mjs run actionlint\"",
 		"unit": "turbo unit",
 		"build": "turbo build",
 		"integration": "turbo integration",

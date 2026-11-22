@@ -2,10 +2,11 @@ import { useMemo } from "react";
 import { usePause, type PauseControl } from "../../../../../hooks/usePause";
 import { usePracticeInput } from "../../hooks/usePracticeInput";
 import { useResuming } from "../../hooks/useResuming";
-import { hasResume } from "../utils/drillSession";
+import { canResume } from "../utils/drillRecovery";
 import { practiceWords, type PracticeLabels } from "../utils/practiceWords";
-import type { DrillPractice } from "./useDrillPractice";
+import type { PracticeHandle } from "./useDrillPractice";
 import type { AppContext } from "../../../../../models/AppContext";
+import type { PracticeMode } from "../models/PracticeMode";
 
 export interface PracticeControls {
 	readonly pause: PauseControl;
@@ -18,13 +19,8 @@ export interface PracticeControls {
 	readonly hints: ReadonlyArray<string>;
 }
 
-interface PracticeMode {
-	readonly isRestart: boolean;
-	readonly resumes: boolean;
-}
-
 export const usePracticeControls = <S>(
-	practice: DrillPractice<S>,
+	practice: PracticeHandle<S>,
 	mode: PracticeMode,
 	labels: PracticeLabels,
 	context: AppContext,
@@ -35,7 +31,7 @@ export const usePracticeControls = <S>(
 	const { isRestart } = mode;
 	const { next, resume } = labels;
 	const isMistake = status === "mistake";
-	const resumes = isMistake && !isRestart && mode.resumes && hasResume(session);
+	const resumes = canResume(session, mode);
 	const pause = usePause(context);
 	const handleRetry = useResuming(pause, onRetry);
 	const handleContinue = useResuming(pause, onContinue);

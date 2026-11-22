@@ -10,7 +10,7 @@ export function ReliableTsd(screen: LessonScreenProps) {
 
 	if (id === "learn") return <FirstBagLearn build={RELIABLE_TSD_BUILD} slides={RELIABLE_TSD_SLIDES} {...screen} />;
 
-	if (id === "watch") return <FirstBagWatch build={RELIABLE_TSD_BUILD} name={screen.lesson.title} {...screen} />;
+	if (id === "watch") return <FirstBagWatch build={RELIABLE_TSD_BUILD} {...screen} />;
 
 	return <FirstBagPractice build={RELIABLE_TSD_BUILD} {...screen} />;
 }

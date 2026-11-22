@@ -28,7 +28,6 @@ const IMPOSSIBLE_READ_DELAY_MS = 5000;
 
 interface WatchViewProps extends BuildWatch {
 	readonly build: Build;
-	readonly name: string;
 	readonly lesson: Lesson;
 	readonly view: View;
 	readonly onNavigate: (view: View) => void;
@@ -36,9 +35,10 @@ interface WatchViewProps extends BuildWatch {
 }
 
 const WatchView = scope<WatchViewProps>(
-	({ session, onDeal, onFilter, onSpeed, build, name, lesson, view, onNavigate, context }) => {
+	({ session, onDeal, onFilter, onSpeed, build, lesson, view, onNavigate, context }) => {
 		const { isDone, round, category, order, decisions, index, clears } = session;
 		const current = decisions[index];
+		const { title } = lesson;
 
 		useCue(context.sound, "success", clears);
 
@@ -51,9 +51,9 @@ const WatchView = scope<WatchViewProps>(
 		const banner = useMemo(
 			(): Banner | null =>
 				category === "impossible"
-					? { tone: "info", title: `${name} isn't possible`, detail: impossibleReason(build, order) }
+					? { tone: "info", title: `${title} isn't possible`, detail: impossibleReason(build, order) }
 					: null,
-			[category, name, build, order],
+			[category, title, build, order],
 		);
 
 		return (
@@ -93,10 +93,9 @@ const WatchView = scope<WatchViewProps>(
 
 interface FirstBagWatchProps extends LessonScreenProps {
 	readonly build: Build;
-	readonly name: string;
 }
 
-export function FirstBagWatch({ build, name, lesson, view, onNavigate, context }: FirstBagWatchProps) {
+export function FirstBagWatch({ build, lesson, view, onNavigate, context }: FirstBagWatchProps) {
 	const { session, onDeal, onFilter, onSpeed } = useBuildWatch(build);
 
 	return (
@@ -106,7 +105,6 @@ export function FirstBagWatch({ build, name, lesson, view, onNavigate, context }
 			onFilter={onFilter}
 			onSpeed={onSpeed}
 			build={build}
-			name={name}
 			lesson={lesson}
 			view={view}
 			onNavigate={onNavigate}

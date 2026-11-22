@@ -11,7 +11,7 @@ import {
 	retryMistake,
 	type PracticeSession,
 } from "../../utils/practiceSession";
-import { slideProblems } from "../../../utils/slideChecks";
+import { slideProblems } from "../../utils/slideChecks";
 import { RELIABLE_TSD_BUILD } from "./build";
 import { RELIABLE_TSD_SLIDES } from "./slides";
 

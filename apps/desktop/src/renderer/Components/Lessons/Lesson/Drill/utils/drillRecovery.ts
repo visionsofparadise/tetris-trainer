@@ -1,17 +1,15 @@
 import {
 	dealDrill,
+	hasResume,
 	restartPiece,
 	resumeDrill,
 	retryMistake,
 	startDrill,
-	type DrillCallbacks,
 	type DrillSession,
 } from "./drillSession";
-
-export interface MistakePolicy<S> {
-	readonly restart: (state: S) => S | null;
-	readonly resumes: boolean;
-}
+import type { DrillCallbacks } from "../models/DrillCallbacks";
+import type { MistakePolicy } from "../models/MistakePolicy";
+import type { PracticeMode } from "../models/PracticeMode";
 
 type Recover = <S>(session: DrillSession<S>, callbacks: DrillCallbacks<S>, policy: MistakePolicy<S>) => void;
 
@@ -41,3 +39,6 @@ export const retryDrill: Recover = (session, callbacks, policy) => {
 	if (session.status === "playing") restartPiece(session, callbacks);
 	else retryMistake(session, callbacks);
 };
+
+export const canResume = <S>(session: DrillSession<S>, { isRestart, resumes }: PracticeMode): boolean =>
+	session.status === "mistake" && !isRestart && resumes && hasResume(session);

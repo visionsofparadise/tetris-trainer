@@ -17,13 +17,14 @@ import { createMutableState } from "opshot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { searchStateOf } from "../../utils/searchStateOf";
 import { continueDrill } from "../../utils/drillRecovery";
-import { createDrillSession, dealDrill, retryMistake, type DrillLock } from "../../utils/drillSession";
+import { createDrillSession, dealDrill, retryMistake } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
 import { dealFinesse, finesseCallbacks, FINESSE_POLICY, judgeFinesse, startFinesse } from "./finesseDrill";
 import { routeScript } from "./routeScript";
 import { FINESSE_SLIDES } from "./slides";
 import { FINESSE_TARGETS, pieceSetup, targetPlacement } from "./targets";
 import { finesseWatch } from "./watch";
+import type { DrillLock } from "../../models/DrillCallbacks";
 import type { Player } from "../../models/Player";
 import type { FinesseStageId } from "./stages";
 
@@ -335,6 +336,50 @@ describe("Finesse", () => {
 		]);
 	});
 
+	it("ends the round on a pass, naming the stage only on the pass that completes it", () => {
+		const target = at(Mino.Z, "spawn", 3);
+		const { game, state } = dealFinesse({ ...startFinesse("cells", SEED), target }, PLAYER, "same");
+		const lock = lockOn(game, placeOn(target));
+		const streak = (length: number): typeof state => ({
+			...state,
+			results: Array.from({ length }, () => ({ mino: target.mino, ok: true })),
+		});
+
+		expect(judgeFinesse(streak(18), lock, PLAYER)).toMatchObject({ ok: true, isRoundOver: true, passed: null });
+		expect(judgeFinesse(streak(19), lock, PLAYER)).toMatchObject({ ok: true, isRoundOver: true, passed: "cells" });
+	});
+
+	it("counts the clear and deals a new target after a pass", async () => {
+		const session = createMutableState(createDrillSession(startFinesse("mixed", SEED)));
+
+		dealDrill(session, CALLBACKS, "same");
+
+		const { game, state } = session;
+
+		playKeys(game, finesseRoutes(state.target, PLAYER)[0] ?? []);
+		await settle();
+
+		expect(session.status).toBe("playing");
+		expect(session.clears).toBe(1);
+		expect(session.passed).toEqual([]);
+		expect(session.game).not.toBe(game);
+		expect(session.state.seed).not.toBe(state.seed);
+		expect(session.state.results).toEqual([{ mino: state.target.mino, ok: true }]);
+	});
+
+	it("ends the round, passing nothing, when the judgement throws", () => {
+		const failed = vi.spyOn(console, "error").mockImplementation(() => {});
+		const state = startFinesse("keys", SEED);
+
+		expect(CALLBACKS.judge(state, {} as DrillLock)).toEqual({
+			ok: true,
+			next: state,
+			isRoundOver: true,
+			passed: null,
+		});
+		expect(failed).toHaveBeenCalledOnce();
+	});
+
 	it("restarts the reset run on a fault", async () => {
 		const session = createMutableState(createDrillSession(startFinesse("reset", SEED)));
 
@@ -376,7 +421,7 @@ describe("Finesse", () => {
 		expect(line).toBeNull();
 
 		expect(cellsKey(event.cells)).toBe(cellsKey(placementCells(targetPlacement(at(Mino.J, "right", 1)))));
-		expect(round.rules).toEqual(["DAS to the wall", "The gap rule", "Rotate toward travel"]);
+		expect(round.narration).toEqual(["DAS to the wall", "The gap rule", "Rotate toward travel"]);
 	});
 
 	it("plays every slide's demo onto its target, with and without a 180 key", () => {

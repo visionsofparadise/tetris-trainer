@@ -1,7 +1,11 @@
 import { scope } from "opshot/react";
 import { useCallback, useMemo } from "react";
-import { useDrillPractice, type DrillPractice } from "../hooks/useDrillPractice";
+import { DrillProbe } from "../DrillProbe";
+import { useDrillPractice, type PracticeHandle } from "../hooks/useDrillPractice";
+import { usePracticeControls } from "../hooks/usePracticeControls";
+import { PracticeBoard } from "../PracticeBoard";
 import { PracticeFrame } from "../PracticeFrame";
+import { StagePanel } from "../StagePanel";
 import { playerOf } from "../utils/player";
 import { randomSeed } from "../utils/randomSeed";
 import { describeWells } from "./utils/describe";
@@ -31,33 +35,57 @@ const NO_MARKS: ReadonlyArray<BoardMark> = [];
 const startFirst = (): WellsState => startStage(wellStage("nine-zero"), randomSeed());
 
 interface PracticeViewProps extends LessonScreenProps {
-	readonly practice: DrillPractice<WellsState>;
+	readonly practice: PracticeHandle<WellsState>;
 	readonly onStage: (id: WellStageId) => void;
 }
 
 const PracticeView = scope<PracticeViewProps>(({ practice, onStage, ...screen }) => {
-	const { state, board } = practice.session;
+	const { context } = screen;
+	const { session } = practice;
+	const { state, board, passed } = session;
 	const { stage } = state;
+	const { label, value } = wellsProgress(state);
 
 	const overlays = useMemo(() => wellOverlays(stage, board), [stage, board]);
+	const controls = usePracticeControls(
+		practice,
+		{ isRestart: stage.onMistake === "restart", resumes: true },
+		LABELS,
+		context,
+	);
 
 	return (
 		<PracticeFrame
-			practice={practice}
-			isRestart={stage.onMistake === "restart"}
-			resumes={true}
-			labels={LABELS}
-			stages={WELL_STAGES}
-			stage={stage.id}
-			goal={stage.goal}
-			onStage={onStage}
-			progress={wellsProgress(state)}
-			probe={import.meta.env.DEV ? describeState(state, playerOf(screen.context.settings.config)) : null}
-			marks={NO_MARKS}
-			overlays={overlays}
-			showNext={true}
+			controls={controls}
+			panel={
+				<>
+					<StagePanel
+						stages={WELL_STAGES}
+						stage={stage}
+						label={label}
+						value={value}
+						isPassed={passed.includes(stage.id)}
+						controls={controls}
+						onStage={onStage}
+					/>
+					{import.meta.env.DEV && (
+						<DrillProbe owner={session.owner}>
+							{describeState(state, playerOf(context.settings.config))}
+						</DrillProbe>
+					)}
+				</>
+			}
 			{...screen}
-		/>
+		>
+			<PracticeBoard
+				session={session}
+				marks={NO_MARKS}
+				overlays={overlays}
+				showNext={true}
+				pause={controls.pause}
+				context={context}
+			/>
+		</PracticeFrame>
 	);
 });
 

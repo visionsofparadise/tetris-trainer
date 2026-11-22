@@ -5,7 +5,7 @@ import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, wellsRules, WELLS_GRAVITY } from "./rules";
 import { wellStage, type WellStage } from "./stages";
 import type { SearchClient } from "../../../../../../models/SearchClient";
-import type { WatchDeal } from "../../utils/drillWatch";
+import type { WatchDeal } from "../../models/WatchDeal";
 
 const WATCH_LOCKS = 30;
 

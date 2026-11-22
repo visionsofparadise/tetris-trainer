@@ -4,22 +4,17 @@ import { pick } from "./pick";
 import { routeScript } from "./routeScript";
 import { slideTitles } from "./slides";
 import { FINESSE_TARGETS, pieceSetup, routeRules, targetMarks } from "./targets";
-import type { BoardMark } from "../../../../../Play/Board";
+import type { MarkedRound } from "../../models/MarkedRound";
 import type { Player } from "../../models/Player";
-import type { WatchDeal } from "../../utils/drillWatch";
+import type { WatchDeal, WatchTurn } from "../../models/WatchDeal";
 
-export interface FinesseWatchRound {
-	readonly marks: ReadonlyArray<BoardMark>;
-	readonly rules: ReadonlyArray<string>;
-}
-
-export const finesseWatch = (player: Player): WatchDeal<FinesseWatchRound> => {
+export const finesseWatch = (player: Player): WatchDeal<MarkedRound> => {
 	const target = pick(FINESSE_TARGETS, Math.random());
 	const route = finesseRoutes(target, player)[0] ?? [];
-	const turn = { steps: routeScript(route), line: null };
+	const turn: WatchTurn = { steps: routeScript(route), line: null };
 
 	return {
-		round: { marks: targetMarks(target), rules: slideTitles(routeRules(target, route)) },
+		round: { marks: targetMarks(target), narration: slideTitles(routeRules(target, route)) },
 		game: loadGame(pieceSetup(target.mino), DEMO_HANDLING),
 		locks: 1,
 		play: () => Promise.resolve(turn),

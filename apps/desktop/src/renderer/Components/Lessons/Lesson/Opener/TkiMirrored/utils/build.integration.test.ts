@@ -12,7 +12,7 @@ import {
 	type PracticeSession,
 } from "../../utils/practiceSession";
 import { TKI_BUILD } from "../../Tki/utils/build";
-import { slideProblems } from "../../../utils/slideChecks";
+import { slideProblems } from "../../utils/slideChecks";
 import { TKI_MIRRORED_BUILD } from "./build";
 import { TKI_MIRRORED_SLIDES } from "./slides";
 import type { Build } from "../../models/Build";

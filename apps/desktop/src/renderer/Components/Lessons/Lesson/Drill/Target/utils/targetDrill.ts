@@ -8,14 +8,15 @@ import {
 	type Move,
 } from "@tetris-trainer/game";
 import { randomSeed } from "../../utils/randomSeed";
+import { roundEndingJudge } from "../../utils/roundEndingJudge";
 import { targetRound, type FamilyId, type TargetRound } from "./families";
 import { passingMoves } from "./goal";
 import { judgeLanding, playerMoves } from "./judge";
 import { nextSeed, seeded } from "./random";
 import type { BoardMark } from "../../../../../Play/Board";
+import type { DrillCallbacks, DrillDeal, DrillJudgement, DrillLock, DrillRound } from "../../models/DrillCallbacks";
+import type { MistakePolicy } from "../../models/MistakePolicy";
 import type { Player } from "../../models/Player";
-import type { MistakePolicy } from "../../utils/drillRecovery";
-import type { DrillCallbacks, DrillJudgement, DrillLock, DrillRound } from "../../utils/drillSession";
 
 export interface TargetStage {
 	readonly id: string;
@@ -78,11 +79,7 @@ export const passingMove = (round: TargetRound, player: Player): Move | null =>
 export const roundMarks = (round: TargetRound): ReadonlyArray<BoardMark> =>
 	round.goal.kind === "spot" ? [{ cells: placementCells(round.target), tone: "target" }] : NO_MARKS;
 
-export const dealTarget = (
-	state: TargetState,
-	player: Player,
-	round: DrillRound,
-): { readonly game: Game; readonly state: TargetState } => {
+export const dealTarget = (state: TargetState, player: Player, round: DrillRound): DrillDeal<TargetState> => {
 	const seed = nextSeed(state.round.seed);
 	const next = round === "next" ? { ...state, seed, round: roundOf(state.stage, seed) } : state;
 
@@ -102,7 +99,7 @@ const judgeTarget = (state: TargetState, { event, before }: DrillLock, player: P
 
 export const targetCallbacks = (player: Player): DrillCallbacks<TargetState> => ({
 	deal: (state, round) => dealTarget(state, player, round),
-	judge: (state, lock) => judgeTarget(state, lock, player),
+	judge: roundEndingJudge((state, lock) => judgeTarget(state, lock, player)),
 });
 
 export const TARGET_POLICY: MistakePolicy<TargetState> = {

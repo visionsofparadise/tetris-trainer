@@ -6,16 +6,16 @@ import {
 	setDrillWatchSpeed,
 	stopDrillWatch,
 	type DrillWatchSession,
-	type WatchDeal,
 } from "../utils/drillWatch";
+import type { WatchDeal } from "../models/WatchDeal";
 
-export interface DrillWatch<R> {
+export interface WatchHandle<R> {
 	readonly session: DrillWatchSession<R>;
 	readonly onDeal: () => void;
 	readonly onSpeed: (speed: number) => void;
 }
 
-export const useDrillWatch = <R>(deal: (count: number) => WatchDeal<R>): DrillWatch<R> => {
+export const useDrillWatch = <R>(deal: (count: number) => WatchDeal<R>): WatchHandle<R> => {
 	const [session] = useState(() => createMutableState<DrillWatchSession<R>>(createDrillWatch()));
 
 	const onDeal = useCallback(() => dealDrillWatch(session, deal(session.count)), [session, deal]);

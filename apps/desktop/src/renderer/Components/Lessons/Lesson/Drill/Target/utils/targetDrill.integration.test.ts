@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, type PlaceEvent, type ScriptStep } from "@tetris-trainer/game";
 import { createMutableState } from "opshot";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { retryDrill } from "../../utils/drillRecovery";
 import { createDrillSession, dealDrill, type DrillSession } from "../../utils/drillSession";
 import { createDrillWatch, dealDrillWatch } from "../../utils/drillWatch";
@@ -17,7 +17,9 @@ import {
 	type TargetStage,
 	type TargetState,
 } from "./targetDrill";
-import { targetWatch, type TargetWatchRound } from "./watch";
+import { targetWatch } from "./watch";
+import type { MarkedRound } from "../../models/MarkedRound";
+import type { DrillLock } from "../../models/DrillCallbacks";
 
 const PLAYER = playerOf(DEFAULT_CONFIG);
 
@@ -126,8 +128,23 @@ describe("target drill", () => {
 		expect(missed).not.toBe(round);
 	});
 
+	it("ends the round, passing nothing, when the judgement throws", () => {
+		const failed = vi.spyOn(console, "error").mockImplementation(() => {});
+		const state = startTarget(SPIN, 12345);
+
+		expect(CALLBACKS.judge(state, {} as DrillLock)).toEqual({
+			ok: true,
+			next: state,
+			isRoundOver: true,
+			passed: null,
+		});
+		expect(failed).toHaveBeenCalledOnce();
+
+		failed.mockRestore();
+	});
+
 	it("plays a passing move in Watch", async () => {
-		const watch = createDrillWatch<TargetWatchRound>();
+		const watch = createDrillWatch<MarkedRound>();
 		let placed: PlaceEvent | null = null;
 
 		dealDrillWatch(watch, targetWatch("tsd"));

@@ -1,7 +1,7 @@
 import { scope } from "opshot/react";
 import { useCallback, useMemo } from "react";
-import { useDrillPractice, type DrillPractice } from "../hooks/useDrillPractice";
-import { PracticeFrame } from "../PracticeFrame";
+import { useDrillPractice, type PracticeHandle } from "../hooks/useDrillPractice";
+import { MarkedPractice } from "../MarkedPractice";
 import { playerOf } from "../utils/player";
 import { randomSeed } from "../utils/randomSeed";
 import { describeTarget } from "./utils/describe";
@@ -17,38 +17,30 @@ import {
 } from "./utils/targetDrill";
 import type { LessonScreenProps } from "../../../../../models/Lesson";
 
-const LABELS = { next: "Next board" };
-
 interface TargetPracticeProps extends LessonScreenProps {
 	readonly stages: ReadonlyArray<TargetStage>;
 }
 
 interface PracticeViewProps extends TargetPracticeProps {
-	readonly practice: DrillPractice<TargetState>;
+	readonly practice: PracticeHandle<TargetState>;
 	readonly onStage: (id: string) => void;
 }
 
-const PracticeView = scope<PracticeViewProps>(({ practice, onStage, stages, ...screen }) => {
+const PracticeView = scope<PracticeViewProps>(({ practice, ...rest }) => {
 	const { state } = practice.session;
 	const { stage, round } = state;
 
 	const marks = useMemo(() => roundMarks(round), [round]);
 
 	return (
-		<PracticeFrame
+		<MarkedPractice
 			practice={practice}
-			isRestart={stage.onMistake === "restart"}
-			resumes={false}
-			labels={LABELS}
-			stages={stages}
-			stage={stage.id}
-			goal={stage.goal}
-			onStage={onStage}
+			stage={stage}
 			progress={targetProgress(state)}
-			probe={import.meta.env.DEV ? describeTarget(state, playerOf(screen.context.settings.config)) : null}
 			marks={marks}
-			showNext={false}
-			{...screen}
+			next="Next board"
+			probe={import.meta.env.DEV ? describeTarget(state, playerOf(rest.context.settings.config)) : null}
+			{...rest}
 		/>
 	);
 });

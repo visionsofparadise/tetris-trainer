@@ -9,7 +9,7 @@ import { createDrillWatch, dealDrillWatch, stopDrillWatch } from "../../utils/dr
 import { playerOf } from "../../utils/player";
 import { randomSeed } from "../../utils/randomSeed";
 import { loadSlide } from "../../../utils/loadSlide";
-import { DEV_BOARDS, devKeys, devOpening, type DevBoardName } from "./devBoards";
+import { DEV_BOARDS, devDeal, devKeys, devOpening, devStart, type DevBoardName } from "./devBoards";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, moverOf, wellsRules } from "./rules";
 import { WELLS_SLIDES } from "./slides";
@@ -17,8 +17,8 @@ import { wellStage, type WellStageId } from "./stages";
 import { playAsUser } from "./userPlay";
 import { startWells, wellsCallbacks, wellsPolicy, type WellsState } from "./wellsDrill";
 import { wellsWatch } from "./watch";
-import type { WellsContext } from "./judge";
 import type { WellStage } from "./stages";
+import type { WellsContext } from "../models/WellsContext";
 
 const JUDGE: WellsContext = { player: playerOf(DEFAULT_CONFIG), search: createLocalSearch() };
 
@@ -112,6 +112,25 @@ describe("Column wells lesson", () => {
 		expect(session.status).toBe("playing");
 		expect(session.state.mistakes).toBe(1);
 		expect(session.game.snapshot().engine.board).toEqual(placed.engine.board);
+	});
+
+	it("passes the stage, counts the clear and deals the next round on the lock that meets the goal", async () => {
+		const dev = DEV_BOARDS["lines-pass"];
+		const callbacks = wellsCallbacks(JUDGE, devDeal(dev));
+		const session = createMutableState(createDrillSession(devStart(dev)(wellStage(dev.stage), randomSeed())));
+
+		dealDrill(session, callbacks, "same");
+
+		expect(session.state).toMatchObject({ round: 0, lines: 36, opening: devOpening(dev) });
+
+		playAsUser(session.game, devKeys(dev, devOpening(dev), JUDGE.player), JUDGE.player.handling);
+		await vi.waitFor(() => expect(session.clears).toBe(1));
+
+		expect(session.passed).toEqual(["nine-zero"]);
+		expect(session.status).toBe("playing");
+		expect(session.state).toMatchObject({ round: 1, lines: 0, mistakes: 0, converted: 1 });
+		expect(session.state.opening).not.toBe(devOpening(dev));
+		expect(searchStateOf(session.game).board.rows.every((row) => row === 0)).toBe(true);
 	});
 
 	it("plays a Watch round and narrates each piece's side", async () => {
