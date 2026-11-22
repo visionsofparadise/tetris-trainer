@@ -5,7 +5,7 @@ import type { PauseControl } from "../../../hooks/usePause";
 import type { LessonScreenProps } from "../../../models/Lesson";
 import type { ReactNode } from "react";
 
-interface LessonShellProps extends LessonScreenProps {
+interface LessonShellProps extends Omit<LessonScreenProps, "section"> {
 	readonly pause: PauseControl;
 	readonly hints: ReadonlyArray<string>;
 	readonly panel: ReactNode;

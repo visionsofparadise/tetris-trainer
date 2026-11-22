@@ -1,18 +1,18 @@
 import type { AppContext } from "./AppContext";
 import type { View } from "./View";
-import type { ReactNode } from "react";
-
-export interface LessonScreenProps {
-	readonly lesson: Lesson;
-	readonly view: View;
-	readonly onNavigate: (view: View) => void;
-	readonly context: AppContext;
-}
+import type { ComponentType } from "react";
 
 export interface LessonSection {
 	readonly id: string;
 	readonly title: string;
-	readonly render: (props: LessonScreenProps) => ReactNode;
+}
+
+export interface LessonScreenProps {
+	readonly lesson: Lesson;
+	readonly section: LessonSection;
+	readonly view: View;
+	readonly onNavigate: (view: View) => void;
+	readonly context: AppContext;
 }
 
 export interface Lesson {
@@ -20,6 +20,7 @@ export interface Lesson {
 	readonly title: string;
 	readonly detail: string;
 	readonly sections: ReadonlyArray<LessonSection>;
+	readonly Component: ComponentType<LessonScreenProps>;
 }
 
 export interface LessonGroup {

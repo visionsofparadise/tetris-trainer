@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createSettings } from "../models/Settings";
 import { createSound } from "../utils/createSound";
 import { findLessonPlace } from "../utils/lessonViews";
@@ -40,9 +40,16 @@ export function App({ savedSettings }: AppProps) {
 
 	if (!place) return <Play view="free-play" onNavigate={navigate} context={context} />;
 
+	const { lesson, section } = place;
+
 	return (
-		<Fragment key={view}>
-			{place.section.render({ lesson: place.lesson, view, onNavigate: navigate, context })}
-		</Fragment>
+		<lesson.Component
+			key={view}
+			lesson={lesson}
+			section={section}
+			view={view}
+			onNavigate={navigate}
+			context={context}
+		/>
 	);
 }
