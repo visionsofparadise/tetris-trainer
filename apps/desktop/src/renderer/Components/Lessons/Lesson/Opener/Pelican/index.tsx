@@ -1,7 +1,8 @@
 import { OpenerLesson } from "../OpenerLesson";
-import { PELICAN } from "./utils/pelican";
+import { PELICAN_BUILD } from "./utils/build";
+import { PELICAN_SLIDES } from "./utils/slides";
 import type { LessonScreenProps } from "../../../../../models/Lesson";
 
 export function Pelican(screen: LessonScreenProps) {
-	return <OpenerLesson opener={PELICAN} {...screen} />;
+	return <OpenerLesson build={PELICAN_BUILD} slides={PELICAN_SLIDES} {...screen} />;
 }

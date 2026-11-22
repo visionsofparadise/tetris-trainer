@@ -1,7 +1,8 @@
 import { OpenerLesson } from "../OpenerLesson";
-import { PCO } from "./utils/pco";
+import { PCO_BUILD } from "./utils/build";
+import { PCO_SLIDES } from "./utils/slides";
 import type { LessonScreenProps } from "../../../../../models/Lesson";
 
 export function Pco(screen: LessonScreenProps) {
-	return <OpenerLesson opener={PCO} {...screen} />;
+	return <OpenerLesson build={PCO_BUILD} slides={PCO_SLIDES} {...screen} />;
 }

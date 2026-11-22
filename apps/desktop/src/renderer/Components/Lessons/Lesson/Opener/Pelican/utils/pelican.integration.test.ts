@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, dropSteps, Mino, type Piece } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { openerProblems, playPlan, playUntilPaused } from "../../utils/openerChecks";
+import { buildProblems, playPlan, playUntilPaused } from "../../utils/buildChecks";
 import { planScript } from "../../utils/openerScript";
 import { categorize, ordersByCategory, type Category } from "../../utils/orders";
 import { plan } from "../../utils/planner";
@@ -11,27 +11,29 @@ import {
 	retryMistake,
 	type PracticeSession,
 } from "../../utils/practiceSession";
-import { PELICAN } from "./pelican";
+import { slideProblems } from "../../../utils/slideChecks";
+import { PELICAN_BUILD } from "./build";
+import { PELICAN_SLIDES } from "./slides";
 
 const FAST = { keyWait: 0, decisionWait: 0 };
 const HANDLING = { ...DEFAULT_CONFIG.handling, sdf: 41 };
 
 const practice = (category: Category): PracticeSession => {
-	const session = initialPractice(PELICAN, HANDLING);
+	const session = initialPractice(PELICAN_BUILD, HANDLING);
 
-	dealPractice(session, PELICAN, HANDLING, category);
+	dealPractice(session, PELICAN_BUILD, HANDLING, category);
 	session.game.resume();
 
 	return session;
 };
 
 const allOrders = (): Array<Array<Piece>> => {
-	const { "no-hold": noHold, hold, impossible } = ordersByCategory(PELICAN);
+	const { "no-hold": noHold, hold, impossible } = ordersByCategory(PELICAN_BUILD);
 
 	return [...noHold, ...hold, ...impossible];
 };
 
-const isBuildable = (order: ReadonlyArray<Piece>): boolean => categorize(PELICAN, order) !== "impossible";
+const isBuildable = (order: ReadonlyArray<Piece>): boolean => categorize(PELICAN_BUILD, order) !== "impossible";
 
 const before = (order: ReadonlyArray<Piece>, first: Piece, second: Piece): boolean =>
 	order.indexOf(first) < order.indexOf(second);
@@ -44,13 +46,13 @@ const count = (orders: ReadonlyArray<ReadonlyArray<Piece>>, test: (order: Readon
 
 describe("Pelican", () => {
 	it("loads every slide and builds every planned order into its positions", () => {
-		expect(openerProblems(PELICAN)).toEqual([]);
+		expect([...slideProblems(PELICAN_SLIDES), ...buildProblems(PELICAN_BUILD)]).toEqual([]);
 	});
 
 	it("finishes every buildable order with a T-spin double worth 4 attack", () => {
-		const { "no-hold": noHold, hold } = ordersByCategory(PELICAN);
+		const { "no-hold": noHold, hold } = ordersByCategory(PELICAN_BUILD);
 		const misses = [...noHold, ...hold].filter((order) => {
-			const spin = playPlan(PELICAN, order).find(({ placement }) => placement.mino === Mino.T);
+			const spin = playPlan(PELICAN_BUILD, order).find(({ placement }) => placement.mino === Mino.T);
 
 			return spin?.lines !== 2 || spin.spin !== "normal" || spin.attack !== 4;
 		});
@@ -59,7 +61,7 @@ describe("Pelican", () => {
 	});
 
 	it("sorts the 5,040 first-bag orders into 120 no-hold, 1,504 hold and 3,416 impossible", () => {
-		const { "no-hold": noHold, hold, impossible } = ordersByCategory(PELICAN);
+		const { "no-hold": noHold, hold, impossible } = ordersByCategory(PELICAN_BUILD);
 
 		expect([noHold.length, hold.length, impossible.length]).toEqual([120, 1504, 3416]);
 	});
@@ -89,9 +91,9 @@ describe("Pelican", () => {
 	});
 
 	it("deals an impossible queue on the possibility slide", () => {
-		const queues = PELICAN.slides.flatMap(({ queue }) => (queue ? [queue] : []));
+		const queues = PELICAN_SLIDES.flatMap(({ queue }) => (queue ? [queue] : []));
 
-		expect(queues.map((queue) => categorize(PELICAN, queue))).toEqual(["impossible"]);
+		expect(queues.map((queue) => categorize(PELICAN_BUILD, queue))).toEqual(["impossible"]);
 	});
 
 	it("shows a practice mistake, retries from it and deals the next order on a clear", () => {
@@ -108,7 +110,7 @@ describe("Pelican", () => {
 		expect(session.mistake?.best).not.toBeNull();
 
 		retryMistake(session);
-		session.game.input(planScript(plan(PELICAN, session.state) ?? [], FAST));
+		session.game.input(planScript(plan(PELICAN_BUILD, session.state) ?? [], FAST));
 		playUntilPaused(session.game);
 
 		expect(session.clears).toBe(1);
@@ -119,8 +121,8 @@ describe("Pelican", () => {
 		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
-		declareImpossible(impossible, PELICAN, HANDLING);
-		declareImpossible(possible, PELICAN, HANDLING);
+		declareImpossible(impossible, PELICAN_BUILD, HANDLING);
+		declareImpossible(possible, PELICAN_BUILD, HANDLING);
 
 		expect(impossible.clears).toBe(1);
 		expect(possible.mistake?.kind).toBe("possible");

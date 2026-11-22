@@ -1,4 +1,3 @@
-import type { BoardSlide } from "../../Slide";
 import type { Piece, Placement, ScriptStep } from "@tetris-trainer/game";
 
 interface Tuck {
@@ -21,10 +20,8 @@ interface Keep {
 	readonly reason: string;
 }
 
-export interface Opener {
-	readonly name: string;
+export interface Build {
 	readonly positions: ReadonlyArray<Position>;
 	readonly optional: ReadonlyArray<Piece>;
 	readonly keep?: Keep;
-	readonly slides: ReadonlyArray<BoardSlide>;
 }

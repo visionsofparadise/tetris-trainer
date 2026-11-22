@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TKI } from "../Tki/utils/tki";
+import { TKI_BUILD } from "../Tki/utils/build";
 import { categorize, dealOrder, pickCategory, type Category, type OrderFilter } from "./orders";
 
 const ROLLS = [0, 0.2, 0.4, 0.6, 0.8, 0.99];
@@ -25,8 +25,8 @@ describe("dealOrder", () => {
 		expect(
 			ROLLS.map((roll) =>
 				categorize(
-					TKI,
-					dealOrder(TKI, category, () => roll),
+					TKI_BUILD,
+					dealOrder(TKI_BUILD, category, () => roll),
 				),
 			),
 		).toEqual(ROLLS.map(() => category));

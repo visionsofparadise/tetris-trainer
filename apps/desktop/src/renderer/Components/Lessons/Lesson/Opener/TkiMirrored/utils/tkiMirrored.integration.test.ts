@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, dropSteps, Mino, type Piece } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { openerProblems, playPlan, playUntilPaused } from "../../utils/openerChecks";
+import { buildProblems, playPlan, playUntilPaused } from "../../utils/buildChecks";
 import { planScript } from "../../utils/openerScript";
 import { categorize, ordersByCategory, type Category } from "../../utils/orders";
 import { plan, startState } from "../../utils/planner";
@@ -11,9 +11,11 @@ import {
 	retryMistake,
 	type PracticeSession,
 } from "../../utils/practiceSession";
-import { TKI } from "../../Tki/utils/tki";
-import { TKI_MIRRORED } from "./tkiMirrored";
-import type { Opener } from "../../models/Opener";
+import { TKI_BUILD } from "../../Tki/utils/build";
+import { slideProblems } from "../../../utils/slideChecks";
+import { TKI_MIRRORED_BUILD } from "./build";
+import { TKI_MIRRORED_SLIDES } from "./slides";
+import type { Build } from "../../models/Build";
 
 const { L, I, Z, S, J, T } = Mino;
 const FAST = { keyWait: 0, decisionWait: 0 };
@@ -25,10 +27,10 @@ const mirrorOrder = (order: ReadonlyArray<Piece>): Array<Piece> => order.map((pi
 const before = (order: ReadonlyArray<Piece>, first: Piece, second: Piece): boolean =>
 	order.indexOf(first) < order.indexOf(second);
 
-const hardDropOnly: Opener = {
-	...TKI_MIRRORED,
+const hardDropOnly: Build = {
+	...TKI_MIRRORED_BUILD,
 	optional: [],
-	positions: TKI_MIRRORED.positions.flatMap((position) => {
+	positions: TKI_MIRRORED_BUILD.positions.flatMap((position) => {
 		const { mino, orientation } = position.placement;
 
 		if (mino === I) return [{ ...position, before: [Z] }];
@@ -41,9 +43,9 @@ const buildsHoldingOnlyT = (order: ReadonlyArray<Piece>): boolean =>
 	plan(hardDropOnly, startState([...order.filter((piece) => piece !== T), T]), false) !== null;
 
 const practice = (category: Category): PracticeSession => {
-	const session = initialPractice(TKI_MIRRORED, HANDLING);
+	const session = initialPractice(TKI_MIRRORED_BUILD, HANDLING);
 
-	dealPractice(session, TKI_MIRRORED, HANDLING, category);
+	dealPractice(session, TKI_MIRRORED_BUILD, HANDLING, category);
 	session.game.resume();
 
 	return session;
@@ -51,13 +53,13 @@ const practice = (category: Category): PracticeSession => {
 
 describe("TKI mirrored", () => {
 	it("loads every slide and builds every planned order into its positions", () => {
-		expect(openerProblems(TKI_MIRRORED)).toEqual([]);
+		expect([...slideProblems(TKI_MIRRORED_SLIDES), ...buildProblems(TKI_MIRRORED_BUILD)]).toEqual([]);
 	});
 
 	it("finishes every buildable order with a T-spin double worth 4 attack", () => {
-		const { "no-hold": noHold, hold } = ordersByCategory(TKI_MIRRORED);
+		const { "no-hold": noHold, hold } = ordersByCategory(TKI_MIRRORED_BUILD);
 		const misses = [...noHold, ...hold].filter((order) => {
-			const spin = playPlan(TKI_MIRRORED, order).find(({ placement }) => placement.mino === T);
+			const spin = playPlan(TKI_MIRRORED_BUILD, order).find(({ placement }) => placement.mino === T);
 
 			return spin?.lines !== 2 || spin.spin !== "normal" || spin.attack !== 4;
 		});
@@ -66,16 +68,16 @@ describe("TKI mirrored", () => {
 	});
 
 	it("puts every order in the category of its mirror image under TKI-3", () => {
-		const { "no-hold": noHold, hold, impossible } = ordersByCategory(TKI);
+		const { "no-hold": noHold, hold, impossible } = ordersByCategory(TKI_BUILD);
 		const mismatches = [...noHold, ...hold, ...impossible].filter(
-			(order) => categorize(TKI_MIRRORED, mirrorOrder(order)) !== categorize(TKI, order),
+			(order) => categorize(TKI_MIRRORED_BUILD, mirrorOrder(order)) !== categorize(TKI_BUILD, order),
 		);
 
 		expect(mismatches).toEqual([]);
 	});
 
 	it("builds with hard drops and a held T exactly when the I comes before the Z and the I before the S before the L", () => {
-		const { "no-hold": noHold, hold, impossible } = ordersByCategory(TKI_MIRRORED);
+		const { "no-hold": noHold, hold, impossible } = ordersByCategory(TKI_MIRRORED_BUILD);
 		const disagreements = [...noHold, ...hold, ...impossible].filter(
 			(order) => buildsHoldingOnlyT(order) !== (before(order, I, Z) && before(order, I, S) && before(order, S, L)),
 		);
@@ -84,7 +86,7 @@ describe("TKI mirrored", () => {
 	});
 
 	it("can build every order the hard-drop rule allows", () => {
-		const { impossible } = ordersByCategory(TKI_MIRRORED);
+		const { impossible } = ordersByCategory(TKI_MIRRORED_BUILD);
 
 		expect(impossible.filter(buildsHoldingOnlyT)).toEqual([]);
 	});
@@ -102,7 +104,7 @@ describe("TKI mirrored", () => {
 		expect(session.mistake?.kind).toBe("placement");
 
 		retryMistake(session);
-		session.game.input(planScript(plan(TKI_MIRRORED, session.state) ?? [], FAST));
+		session.game.input(planScript(plan(TKI_MIRRORED_BUILD, session.state) ?? [], FAST));
 		playUntilPaused(session.game);
 
 		expect(session.clears).toBe(1);
@@ -113,8 +115,8 @@ describe("TKI mirrored", () => {
 		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
-		declareImpossible(impossible, TKI_MIRRORED, HANDLING);
-		declareImpossible(possible, TKI_MIRRORED, HANDLING);
+		declareImpossible(impossible, TKI_MIRRORED_BUILD, HANDLING);
+		declareImpossible(possible, TKI_MIRRORED_BUILD, HANDLING);
 
 		expect(impossible.clears).toBe(1);
 		expect(possible.mistake?.kind).toBe("possible");

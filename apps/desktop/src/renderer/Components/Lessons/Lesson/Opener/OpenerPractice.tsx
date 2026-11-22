@@ -26,7 +26,7 @@ import {
 	setPracticeFilter,
 	type PracticeSession,
 } from "./utils/practiceSession";
-import type { Opener } from "./models/Opener";
+import type { Build } from "./models/Build";
 import type { OrderFilter } from "./utils/orders";
 import type { AppContext } from "../../../../models/AppContext";
 import type { Lesson, LessonScreenProps } from "../../../../models/Lesson";
@@ -54,7 +54,7 @@ interface PracticeViewProps {
 	readonly onRetry: () => void;
 	readonly onRestart: () => void;
 	readonly onImpossible: () => void;
-	readonly opener: Opener;
+	readonly build: Build;
 	readonly lesson: Lesson;
 	readonly view: View;
 	readonly onNavigate: (view: View) => void;
@@ -62,11 +62,11 @@ interface PracticeViewProps {
 }
 
 const PracticeView = scope<PracticeViewProps>(
-	({ session, onDeal, onFilter, onRetry, onRestart, onImpossible, opener, lesson, view, onNavigate, context }) => {
+	({ session, onDeal, onFilter, onRetry, onRestart, onImpossible, build, lesson, view, onNavigate, context }) => {
 		const { status, filter, mistake, clears } = session;
 		const { config } = context.settings;
-		const pieces = pieceCount(opener);
-		const placed = placedCount(opener, session.state);
+		const pieces = pieceCount(build);
+		const placed = placedCount(build, session.state);
 		const isMistake = status === "mistake";
 		const canCallImpossible = status === "playing" && filter === "mixed";
 		const pause = usePause(context);
@@ -74,8 +74,8 @@ const PracticeView = scope<PracticeViewProps>(
 		const [guide, setGuide] = useState<Guide>("off");
 
 		const guideMarks = useMemo(
-			() => (guide === "on" && status === "playing" ? decisionMarks(plan(opener, session.state)?.[0]) : NO_MARKS),
-			[guide, status, opener, session.state],
+			() => (guide === "on" && status === "playing" ? decisionMarks(plan(build, session.state)?.[0]) : NO_MARKS),
+			[guide, status, build, session.state],
 		);
 
 		const handleDeal = useCallback(() => {
@@ -174,28 +174,28 @@ const PracticeView = scope<PracticeViewProps>(
 );
 
 interface OpenerPracticeProps extends LessonScreenProps {
-	readonly opener: Opener;
+	readonly build: Build;
 }
 
-export function OpenerPractice({ opener, lesson, view, onNavigate, context }: OpenerPracticeProps) {
+export function OpenerPractice({ build, lesson, view, onNavigate, context }: OpenerPracticeProps) {
 	const { settings } = context;
 
 	const [session] = useState(() => {
-		const created = createMutableState<PracticeSession>(initialPractice(opener, settings.config.handling));
+		const created = createMutableState<PracticeSession>(initialPractice(build, settings.config.handling));
 
-		dealPractice(created, opener, settings.config.handling);
+		dealPractice(created, build, settings.config.handling);
 
 		return created;
 	});
 
 	const handleDeal = useCallback(
-		() => dealPractice(session, opener, settings.config.handling),
-		[session, opener, settings],
+		() => dealPractice(session, build, settings.config.handling),
+		[session, build, settings],
 	);
 
 	const handleFilter = useCallback(
-		(filter: OrderFilter) => setPracticeFilter(session, opener, settings.config.handling, filter),
-		[session, opener, settings],
+		(filter: OrderFilter) => setPracticeFilter(session, build, settings.config.handling, filter),
+		[session, build, settings],
 	);
 
 	const handleRetry = useCallback(() => {
@@ -206,8 +206,8 @@ export function OpenerPractice({ opener, lesson, view, onNavigate, context }: Op
 	const handleRestart = useCallback(() => restartOrder(session), [session]);
 
 	const handleImpossible = useCallback(
-		() => declareImpossible(session, opener, settings.config.handling),
-		[session, opener, settings],
+		() => declareImpossible(session, build, settings.config.handling),
+		[session, build, settings],
 	);
 
 	return (
@@ -218,7 +218,7 @@ export function OpenerPractice({ opener, lesson, view, onNavigate, context }: Op
 			onRetry={handleRetry}
 			onRestart={handleRestart}
 			onImpossible={handleImpossible}
-			opener={opener}
+			build={build}
 			lesson={lesson}
 			view={view}
 			onNavigate={onNavigate}

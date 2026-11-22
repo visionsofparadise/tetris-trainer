@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, dropSteps, Mino } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { openerProblems, playPlan, playUntilPaused } from "../../utils/openerChecks";
+import { buildProblems, playPlan, playUntilPaused } from "../../utils/buildChecks";
 import { planScript } from "../../utils/openerScript";
 import { ordersByCategory, type Category } from "../../utils/orders";
 import { plan } from "../../utils/planner";
@@ -11,15 +11,17 @@ import {
 	retryMistake,
 	type PracticeSession,
 } from "../../utils/practiceSession";
-import { TKI } from "./tki";
+import { slideProblems } from "../../../utils/slideChecks";
+import { TKI_BUILD } from "./build";
+import { TKI_SLIDES } from "./slides";
 
 const FAST = { keyWait: 0, decisionWait: 0 };
 const HANDLING = { ...DEFAULT_CONFIG.handling, sdf: 41 };
 
 const practice = (category: Category): PracticeSession => {
-	const session = initialPractice(TKI, HANDLING);
+	const session = initialPractice(TKI_BUILD, HANDLING);
 
-	dealPractice(session, TKI, HANDLING, category);
+	dealPractice(session, TKI_BUILD, HANDLING, category);
 	session.game.resume();
 
 	return session;
@@ -27,13 +29,13 @@ const practice = (category: Category): PracticeSession => {
 
 describe("TKI", () => {
 	it("loads every slide and builds every planned order into its positions", () => {
-		expect(openerProblems(TKI)).toEqual([]);
+		expect([...slideProblems(TKI_SLIDES), ...buildProblems(TKI_BUILD)]).toEqual([]);
 	});
 
 	it("finishes every buildable order with a T-spin double worth 4 attack", () => {
-		const { "no-hold": noHold, hold } = ordersByCategory(TKI);
+		const { "no-hold": noHold, hold } = ordersByCategory(TKI_BUILD);
 		const misses = [...noHold, ...hold].filter((order) => {
-			const spin = playPlan(TKI, order).find(({ placement }) => placement.mino === Mino.T);
+			const spin = playPlan(TKI_BUILD, order).find(({ placement }) => placement.mino === Mino.T);
 
 			return spin?.lines !== 2 || spin.spin !== "normal" || spin.attack !== 4;
 		});
@@ -56,7 +58,7 @@ describe("TKI", () => {
 		expect(session.mistake?.placed).toHaveLength(4);
 
 		retryMistake(session);
-		session.game.input(planScript(plan(TKI, session.state) ?? [], FAST));
+		session.game.input(planScript(plan(TKI_BUILD, session.state) ?? [], FAST));
 		playUntilPaused(session.game);
 
 		expect(session.clears).toBe(1);
@@ -67,7 +69,7 @@ describe("TKI", () => {
 		const session = practice("no-hold");
 		const finished = session.game;
 
-		finished.input(planScript(plan(TKI, session.state) ?? [], FAST));
+		finished.input(planScript(plan(TKI_BUILD, session.state) ?? [], FAST));
 		playUntilPaused(finished);
 		retryMistake(session);
 
@@ -80,8 +82,8 @@ describe("TKI", () => {
 		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
-		declareImpossible(impossible, TKI, HANDLING);
-		declareImpossible(possible, TKI, HANDLING);
+		declareImpossible(impossible, TKI_BUILD, HANDLING);
+		declareImpossible(possible, TKI_BUILD, HANDLING);
 
 		expect(impossible.clears).toBe(1);
 		expect(possible.mistake?.kind).toBe("possible");

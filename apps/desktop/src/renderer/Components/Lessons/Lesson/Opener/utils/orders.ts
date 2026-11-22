@@ -1,6 +1,6 @@
 import { BAG, type Piece } from "@tetris-trainer/game";
 import { plan, startState } from "./planner";
-import type { Opener } from "../models/Opener";
+import type { Build } from "../models/Build";
 
 export type Category = "no-hold" | "hold" | "impossible";
 
@@ -26,24 +26,24 @@ const permutations = (pieces: ReadonlyArray<Piece>): Array<Array<Piece>> =>
 				permutations([...pieces.slice(0, index), ...pieces.slice(index + 1)]).map((rest) => [piece, ...rest]),
 			);
 
-export const categorize = (opener: Opener, order: ReadonlyArray<Piece>): Category => {
-	if (plan(opener, startState(order), false)) return "no-hold";
+export const categorize = (build: Build, order: ReadonlyArray<Piece>): Category => {
+	if (plan(build, startState(order), false)) return "no-hold";
 
-	return plan(opener, startState(order)) ? "hold" : "impossible";
+	return plan(build, startState(order)) ? "hold" : "impossible";
 };
 
-const cache = new WeakMap<Opener, Record<Category, Array<Array<Piece>>>>();
+const cache = new WeakMap<Build, Record<Category, Array<Array<Piece>>>>();
 
-export const ordersByCategory = (opener: Opener): Record<Category, Array<Array<Piece>>> => {
-	const cached = cache.get(opener);
+export const ordersByCategory = (build: Build): Record<Category, Array<Array<Piece>>> => {
+	const cached = cache.get(build);
 
 	if (cached) return cached;
 
 	const orders: Record<Category, Array<Array<Piece>>> = { "no-hold": [], hold: [], impossible: [] };
 
-	for (const order of permutations(BAG)) orders[categorize(opener, order)].push(order);
+	for (const order of permutations(BAG)) orders[categorize(build, order)].push(order);
 
-	cache.set(opener, orders);
+	cache.set(build, orders);
 
 	return orders;
 };
@@ -73,5 +73,5 @@ export const pickCategory = (filter: OrderFilter, random = Math.random): Categor
 	return last[0];
 };
 
-export const dealOrder = (opener: Opener, category: Category, random = Math.random): Array<Piece> =>
-	pick(ordersByCategory(opener)[category], random);
+export const dealOrder = (build: Build, category: Category, random = Math.random): Array<Piece> =>
+	pick(ordersByCategory(build)[category], random);

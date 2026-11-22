@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, DEMO_HANDLING, dropSteps, Mino, placementCells, type Piece } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { openerProblems, playUntilPaused } from "../../utils/openerChecks";
+import { buildProblems, playUntilPaused } from "../../utils/buildChecks";
 import { loadOrder, planScript } from "../../utils/openerScript";
 import { ordersByCategory, type Category } from "../../utils/orders";
 import { plan, startState } from "../../utils/planner";
@@ -11,7 +11,9 @@ import {
 	retryMistake,
 	type PracticeSession,
 } from "../../utils/practiceSession";
-import { PCO } from "./pco";
+import { slideProblems } from "../../../utils/slideChecks";
+import { PCO_BUILD } from "./build";
+import { PCO_SLIDES } from "./slides";
 
 const { L, I, Z, S, O, J, T } = Mino;
 
@@ -19,16 +21,16 @@ const FAST = { keyWait: 0, decisionWait: 0 };
 const HANDLING = { ...DEFAULT_CONFIG.handling, sdf: 41 };
 
 const practice = (category: Category): PracticeSession => {
-	const session = initialPractice(PCO, HANDLING);
+	const session = initialPractice(PCO_BUILD, HANDLING);
 
-	dealPractice(session, PCO, HANDLING, category);
+	dealPractice(session, PCO_BUILD, HANDLING, category);
 	session.game.resume();
 
 	return session;
 };
 
 const placesI = (order: ReadonlyArray<Piece>): boolean =>
-	(plan(PCO, startState(order)) ?? []).some(
+	(plan(PCO_BUILD, startState(order)) ?? []).some(
 		(decision) => decision.kind === "place" && decision.position.placement.mino === I,
 	);
 
@@ -37,11 +39,11 @@ const cellKeys = (cells: ReadonlyArray<readonly [number, number]>): Array<string
 
 describe("PCO", () => {
 	it("loads every slide and builds every planned order into its positions", () => {
-		expect(openerProblems(PCO)).toEqual([]);
+		expect([...slideProblems(PCO_SLIDES), ...buildProblems(PCO_BUILD)]).toEqual([]);
 	});
 
 	it("splits the 5,040 first-bag orders into 2,520 buildable, 1,064 of them with the I kept in hold", () => {
-		const { "no-hold": noHold, hold, impossible } = ordersByCategory(PCO);
+		const { "no-hold": noHold, hold, impossible } = ordersByCategory(PCO_BUILD);
 		const buildable = [...noHold, ...hold];
 
 		expect({
@@ -54,7 +56,7 @@ describe("PCO", () => {
 
 	it("finishes with the rectangle and trapezoid on the board and the I in hold", () => {
 		const order: Array<Piece> = [Z, I, T, J, O, L, S];
-		const decisions = plan(PCO, startState(order)) ?? [];
+		const decisions = plan(PCO_BUILD, startState(order)) ?? [];
 		const game = loadOrder(DEMO_HANDLING, order);
 		let places = 0;
 
@@ -66,7 +68,7 @@ describe("PCO", () => {
 		game.input(planScript(decisions, FAST));
 		playUntilPaused(game);
 
-		const shape = PCO.positions.filter(({ placement }) => placement.mino !== I);
+		const shape = PCO_BUILD.positions.filter(({ placement }) => placement.mino !== I);
 		const filled = game.board.flatMap((row, y) =>
 			row.flatMap((cell, x): Array<[number, number]> => (cell === null ? [] : [[x, y]])),
 		);
@@ -88,7 +90,7 @@ describe("PCO", () => {
 		expect(session.mistake?.best).not.toBeNull();
 
 		retryMistake(session);
-		session.game.input(planScript(plan(PCO, session.state) ?? [], FAST));
+		session.game.input(planScript(plan(PCO_BUILD, session.state) ?? [], FAST));
 		playUntilPaused(session.game);
 
 		expect(session.clears).toBe(1);
@@ -99,8 +101,8 @@ describe("PCO", () => {
 		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
-		declareImpossible(impossible, PCO, HANDLING);
-		declareImpossible(possible, PCO, HANDLING);
+		declareImpossible(impossible, PCO_BUILD, HANDLING);
+		declareImpossible(possible, PCO_BUILD, HANDLING);
 
 		expect(impossible.clears).toBe(1);
 		expect(possible.mistake?.kind).toBe("possible");

@@ -1,19 +1,21 @@
 import { OpenerLearn } from "./OpenerLearn";
 import { OpenerPractice } from "./OpenerPractice";
 import { OpenerWatch } from "./OpenerWatch";
-import type { Opener } from "./models/Opener";
+import type { BoardSlide } from "../Slide";
+import type { Build } from "./models/Build";
 import type { LessonScreenProps } from "../../../../models/Lesson";
 
 interface OpenerLessonProps extends LessonScreenProps {
-	readonly opener: Opener;
+	readonly build: Build;
+	readonly slides: ReadonlyArray<BoardSlide>;
 }
 
-export function OpenerLesson({ opener, ...screen }: OpenerLessonProps) {
+export function OpenerLesson({ build, slides, ...screen }: OpenerLessonProps) {
 	const { id } = screen.section;
 
-	if (id === "learn") return <OpenerLearn opener={opener} {...screen} />;
+	if (id === "learn") return <OpenerLearn build={build} slides={slides} {...screen} />;
 
-	if (id === "watch") return <OpenerWatch opener={opener} {...screen} />;
+	if (id === "watch") return <OpenerWatch build={build} name={screen.lesson.title} {...screen} />;
 
-	return <OpenerPractice opener={opener} {...screen} />;
+	return <OpenerPractice build={build} {...screen} />;
 }

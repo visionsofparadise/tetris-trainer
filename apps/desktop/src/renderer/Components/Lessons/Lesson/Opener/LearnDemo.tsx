@@ -7,7 +7,7 @@ import { BoardNotes } from "../BoardNotes";
 import { SuccessFlash } from "../SuccessFlash";
 import { slideNotes } from "../utils/slideNotes";
 import { dealWatch, initialWatch, type WatchSession } from "./utils/watchSession";
-import type { Opener } from "./models/Opener";
+import type { Build } from "./models/Build";
 import type { OrderFilter } from "./utils/orders";
 import type { PauseControl } from "../../../../hooks/usePause";
 import type { AppContext } from "../../../../models/AppContext";
@@ -35,20 +35,20 @@ const LearnDemoView = scope<LearnDemoViewProps>(({ session, notes, pause, contex
 });
 
 interface LearnDemoProps {
-	readonly opener: Opener;
+	readonly build: Build;
 	readonly slide: BoardSlide;
 	readonly pause: PauseControl;
 	readonly context: AppContext;
 }
 
-export function LearnDemo({ opener, slide, pause, context }: LearnDemoProps) {
+export function LearnDemo({ build, slide, pause, context }: LearnDemoProps) {
 	const notes = useMemo(() => slideNotes(slide), [slide]);
 
 	const [session] = useState(() => {
-		const created = createMutableState<WatchSession>(initialWatch(opener));
+		const created = createMutableState<WatchSession>(initialWatch(build));
 
 		created.filter = DEMO_POOL;
-		dealWatch(created, opener);
+		dealWatch(created, build);
 
 		return created;
 	});

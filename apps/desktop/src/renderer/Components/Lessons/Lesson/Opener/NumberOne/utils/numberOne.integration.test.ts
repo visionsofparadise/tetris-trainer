@@ -1,11 +1,13 @@
 import { DEFAULT_CONFIG, Mino, type Piece } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { openerProblems, playPlan, playUntilPaused } from "../../utils/openerChecks";
+import { buildProblems, playPlan, playUntilPaused } from "../../utils/buildChecks";
 import { planScript } from "../../utils/openerScript";
 import { categorize, ordersByCategory, type Category } from "../../utils/orders";
 import { plan } from "../../utils/planner";
 import { declareImpossible, dealPractice, initialPractice, type PracticeSession } from "../../utils/practiceSession";
-import { NUMBER_ONE } from "./numberOne";
+import { slideProblems } from "../../../utils/slideChecks";
+import { NUMBER_ONE_BUILD } from "./build";
+import { NUMBER_ONE_SLIDES } from "./slides";
 
 const { J, I, O, L, Z, S, T } = Mino;
 
@@ -49,9 +51,9 @@ const joined = (orders: ReadonlyArray<ReadonlyArray<Piece>>): Array<string> =>
 	orders.map((order) => order.join("")).sort();
 
 const practice = (category: Category): PracticeSession => {
-	const session = initialPractice(NUMBER_ONE, HANDLING);
+	const session = initialPractice(NUMBER_ONE_BUILD, HANDLING);
 
-	dealPractice(session, NUMBER_ONE, HANDLING, category);
+	dealPractice(session, NUMBER_ONE_BUILD, HANDLING, category);
 	session.game.resume();
 
 	return session;
@@ -59,13 +61,13 @@ const practice = (category: Category): PracticeSession => {
 
 describe("Number One", () => {
 	it("loads every slide and builds every planned order into its positions", () => {
-		expect(openerProblems(NUMBER_ONE)).toEqual([]);
+		expect([...slideProblems(NUMBER_ONE_SLIDES), ...buildProblems(NUMBER_ONE_BUILD)]).toEqual([]);
 	});
 
 	it("finishes every buildable order with a T-spin double worth 4 attack", () => {
-		const { "no-hold": noHold, hold } = ordersByCategory(NUMBER_ONE);
+		const { "no-hold": noHold, hold } = ordersByCategory(NUMBER_ONE_BUILD);
 		const misses = [...noHold, ...hold].filter((order) => {
-			const spin = playPlan(NUMBER_ONE, order).find(({ placement }) => placement.mino === T);
+			const spin = playPlan(NUMBER_ONE_BUILD, order).find(({ placement }) => placement.mino === T);
 
 			return spin?.lines !== 2 || spin.spin !== "normal" || spin.attack !== 4;
 		});
@@ -74,7 +76,7 @@ describe("Number One", () => {
 	});
 
 	it("builds without hold exactly when the source's pairs hold, the O precedes the Z and the T comes last", () => {
-		const { "no-hold": noHold, hold, impossible } = ordersByCategory(NUMBER_ONE);
+		const { "no-hold": noHold, hold, impossible } = ordersByCategory(NUMBER_ONE_BUILD);
 		const all = [...noHold, ...hold, ...impossible];
 		const ruled = all.filter((order) => sourcePairs(order) && comesBefore(order, O, Z) && order.at(-1) === T);
 
@@ -84,29 +86,29 @@ describe("Number One", () => {
 	});
 
 	it("is impossible exactly when two drawn pieces would wait at the same time", () => {
-		const { "no-hold": noHold, hold, impossible } = ordersByCategory(NUMBER_ONE);
+		const { "no-hold": noHold, hold, impossible } = ordersByCategory(NUMBER_ONE_BUILD);
 
 		expect(joined(impossible)).toEqual(joined([...noHold, ...hold, ...impossible].filter(twoWait)));
 		expect([noHold.length, hold.length, impossible.length]).toEqual([45, 803, 4192]);
 	});
 
 	it("shows an impossible order on the slide that asks whether it is possible", () => {
-		const queues = NUMBER_ONE.slides.flatMap(({ queue }) => (queue ? [queue] : []));
+		const queues = NUMBER_ONE_SLIDES.flatMap(({ queue }) => (queue ? [queue] : []));
 
-		expect(queues.map((queue) => categorize(NUMBER_ONE, queue))).toEqual(["impossible"]);
+		expect(queues.map((queue) => categorize(NUMBER_ONE_BUILD, queue))).toEqual(["impossible"]);
 	});
 
 	it("plays a dealt hold order to a clear and marks an impossible call right only when the order can't be built", () => {
 		const session = practice("hold");
 
-		session.game.input(planScript(plan(NUMBER_ONE, session.state) ?? [], FAST));
+		session.game.input(planScript(plan(NUMBER_ONE_BUILD, session.state) ?? [], FAST));
 		playUntilPaused(session.game);
 
 		const impossible = practice("impossible");
 		const possible = practice("no-hold");
 
-		declareImpossible(impossible, NUMBER_ONE, HANDLING);
-		declareImpossible(possible, NUMBER_ONE, HANDLING);
+		declareImpossible(impossible, NUMBER_ONE_BUILD, HANDLING);
+		declareImpossible(possible, NUMBER_ONE_BUILD, HANDLING);
 
 		expect(session.clears).toBe(1);
 		expect(impossible.clears).toBe(1);

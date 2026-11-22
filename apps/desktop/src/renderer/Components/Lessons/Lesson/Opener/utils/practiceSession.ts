@@ -11,7 +11,7 @@ import {
 	type Move,
 	type PlanState,
 } from "./planner";
-import type { Opener } from "../models/Opener";
+import type { Build } from "../models/Build";
 import type { Block, Game, GameSnapshot, Handling, Piece } from "@tetris-trainer/game";
 
 interface Checkpoint {
@@ -42,8 +42,8 @@ export interface PracticeSession {
 
 const checkpointOf = (game: Game, state: PlanState): Checkpoint => ignore({ snapshot: game.snapshot(), state });
 
-export const initialPractice = (opener: Opener, handling: Handling): PracticeSession => {
-	const order = dealOrder(opener, pickCategory("no-hold"));
+export const initialPractice = (build: Build, handling: Handling): PracticeSession => {
+	const order = dealOrder(build, pickCategory("no-hold"));
 	const game = loadOrder(handling, order);
 	const start = checkpointOf(game, startState(order));
 
@@ -68,19 +68,19 @@ const fail = (session: PracticeSession, mistake: PracticeMistake): void => {
 	session.mistake = ignore(mistake);
 };
 
-const clear = (session: PracticeSession, opener: Opener, handling: Handling): void => {
+const clear = (session: PracticeSession, build: Build, handling: Handling): void => {
 	session.game.pause();
 	session.clears++;
-	dealPractice(session, opener, handling);
+	dealPractice(session, build, handling);
 };
 
 export const dealPractice = (
 	session: PracticeSession,
-	opener: Opener,
+	build: Build,
 	handling: Handling,
 	category: Category = pickCategory(session.filter),
 ): void => {
-	const order = dealOrder(opener, category);
+	const order = dealOrder(build, category);
 	const game = loadOrder(handling, order);
 	const start = checkpointOf(game, startState(order));
 
@@ -89,7 +89,7 @@ export const dealPractice = (
 	const respond = (move: Move, placed: PracticeMistake["placed"]): void => {
 		if (!isActive()) return;
 
-		const verdict = judge(opener, session.state, move);
+		const verdict = judge(build, session.state, move);
 
 		if (!verdict.ok) {
 			fail(session, { kind: verdict.kind, detail: verdict.detail, best: verdict.best, placed });
@@ -99,7 +99,7 @@ export const dealPractice = (
 
 		session.state = verdict.next;
 
-		if (isComplete(opener, verdict.next)) clear(session, opener, handling);
+		if (isComplete(build, verdict.next)) clear(session, build, handling);
 	};
 
 	game.on("place", ({ placement, cells }) => respond({ kind: "place", placement }, cells));
@@ -131,21 +131,21 @@ const resumeFrom = (session: PracticeSession, checkpoint: Checkpoint): void => {
 
 export const setPracticeFilter = (
 	session: PracticeSession,
-	opener: Opener,
+	build: Build,
 	handling: Handling,
 	filter: OrderFilter,
 ): void => {
 	session.filter = filter;
-	dealPractice(session, opener, handling);
+	dealPractice(session, build, handling);
 };
 
 export const retryMistake = (session: PracticeSession): void => resumeFrom(session, session.checkpoint);
 
 export const restartOrder = (session: PracticeSession): void => resumeFrom(session, session.start);
 
-export const declareImpossible = (session: PracticeSession, opener: Opener, handling: Handling): void => {
+export const declareImpossible = (session: PracticeSession, build: Build, handling: Handling): void => {
 	if (session.status !== "playing") return;
 
-	if (plan(opener, startState(session.order)) === null) clear(session, opener, handling);
-	else fail(session, { kind: "possible", placed: null, best: plan(opener, session.state)?.[0] ?? null });
+	if (plan(build, startState(session.order)) === null) clear(session, build, handling);
+	else fail(session, { kind: "possible", placed: null, best: plan(build, session.state)?.[0] ?? null });
 };

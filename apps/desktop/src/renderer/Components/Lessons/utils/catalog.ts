@@ -4,17 +4,11 @@ import { DropChoice } from "../Lesson/Drill/Target/DropChoice";
 import { Spins } from "../Lesson/Drill/Target/Spins";
 import { TSpins } from "../Lesson/Drill/Target/TSpins";
 import { NumberOne } from "../Lesson/Opener/NumberOne";
-import { NUMBER_ONE } from "../Lesson/Opener/NumberOne/utils/numberOne";
 import { Pco } from "../Lesson/Opener/Pco";
-import { PCO } from "../Lesson/Opener/Pco/utils/pco";
 import { Pelican } from "../Lesson/Opener/Pelican";
-import { PELICAN } from "../Lesson/Opener/Pelican/utils/pelican";
 import { ReliableTsd } from "../Lesson/Opener/ReliableTsd";
-import { RELIABLE_TSD } from "../Lesson/Opener/ReliableTsd/utils/reliableTsd";
 import { Tki } from "../Lesson/Opener/Tki";
-import { TKI } from "../Lesson/Opener/Tki/utils/tki";
 import { TkiMirrored } from "../Lesson/Opener/TkiMirrored";
-import { TKI_MIRRORED } from "../Lesson/Opener/TkiMirrored/utils/tkiMirrored";
 import type { LessonGroup, LessonSection } from "../../../models/Lesson";
 
 const SECTIONS: ReadonlyArray<LessonSection> = [
@@ -79,42 +73,42 @@ export const LESSON_GROUPS: ReadonlyArray<LessonGroup> = [
 		lessons: [
 			{
 				id: "tki-3",
-				title: TKI.name,
+				title: "TKI-3",
 				detail: "A first-bag opener that ends in a T-spin double.",
 				sections: SECTIONS,
 				Component: Tki,
 			},
 			{
 				id: "tki-3-mirrored",
-				title: TKI_MIRRORED.name,
+				title: "TKI-3 mirrored",
 				detail: "TKI-3 built the other way round, with the slot on the right.",
 				sections: SECTIONS,
 				Component: TkiMirrored,
 			},
 			{
 				id: "pelican",
-				title: PELICAN.name,
+				title: "Pelican",
 				detail: "A first-bag platform opener that ends in a T-spin double.",
 				sections: SECTIONS,
 				Component: Pelican,
 			},
 			{
 				id: "reliable-tsd",
-				title: RELIABLE_TSD.name,
+				title: "Reliable TSD",
 				detail: "A first-bag T-spin double with its slot on the right.",
 				sections: SECTIONS,
 				Component: ReliableTsd,
 			},
 			{
 				id: "number-one",
-				title: NUMBER_ONE.name,
+				title: "Number One",
 				detail: "A first-bag platform opener that ends in an upright T-spin double.",
 				sections: SECTIONS,
 				Component: NumberOne,
 			},
 			{
 				id: "pco",
-				title: PCO.name,
+				title: "PCO",
 				detail: "A first-bag shape that leaves a gap for a perfect clear.",
 				sections: SECTIONS,
 				Component: Pco,

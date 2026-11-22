@@ -2,9 +2,8 @@ import { DEMO_HANDLING } from "@tetris-trainer/game";
 import { ignore } from "opshot";
 import { DEMO_PACING, loadOrder, planScript } from "./openerScript";
 import { categorize, dealOrder, pickCategory, type Category, type OrderFilter } from "./orders";
-import { impossibleReason, plan, startState, type Decision } from "./planner";
-import type { Banner } from "../BannerCard";
-import type { Opener } from "../models/Opener";
+import { plan, startState, type Decision } from "./planner";
+import type { Build } from "../models/Build";
 import type { Game, Piece } from "@tetris-trainer/game";
 
 export interface WatchSession {
@@ -14,15 +13,14 @@ export interface WatchSession {
 	category: Category;
 	decisions: Array<Decision>;
 	index: number;
-	banner: Banner | null;
 	speed: number;
 	round: number;
 	isDone: boolean;
 	clears: number;
 }
 
-export const initialWatch = (opener: Opener): WatchSession => {
-	const order = dealOrder(opener, pickCategory("no-hold"));
+export const initialWatch = (build: Build): WatchSession => {
+	const order = dealOrder(build, pickCategory("no-hold"));
 	const game = loadOrder(DEMO_HANDLING, order);
 
 	game.pause();
@@ -31,10 +29,9 @@ export const initialWatch = (opener: Opener): WatchSession => {
 		game: ignore(game),
 		filter: "no-hold",
 		order,
-		category: categorize(opener, order),
+		category: categorize(build, order),
 		decisions: [],
 		index: 0,
-		banner: null,
 		speed: 1,
 		round: 0,
 		isDone: false,
@@ -44,15 +41,15 @@ export const initialWatch = (opener: Opener): WatchSession => {
 
 export const dealWatch = (
 	session: WatchSession,
-	opener: Opener,
+	build: Build,
 	category: Category = pickCategory(session.filter),
 ): void => {
-	const order = dealOrder(opener, category);
-	const decisions = plan(opener, startState(order));
+	const order = dealOrder(build, category);
+	const decisions = plan(build, startState(order));
 	const game = loadOrder(DEMO_HANDLING, order);
 
 	session.order = order;
-	session.category = categorize(opener, order);
+	session.category = categorize(build, order);
 	session.decisions = decisions ?? [];
 	session.index = 0;
 	session.round++;
@@ -62,11 +59,6 @@ export const dealWatch = (
 
 	if (decisions === null) {
 		game.pause();
-		session.banner = {
-			tone: "info",
-			title: `${opener.name} isn't possible`,
-			detail: impossibleReason(opener, order),
-		};
 	} else {
 		const handleDecision = () => {
 			if (session.game !== game) return;
@@ -77,10 +69,9 @@ export const dealWatch = (
 
 			game.pause();
 			session.clears++;
-			dealWatch(session, opener);
+			dealWatch(session, build);
 		};
 
-		session.banner = null;
 		game.input(planScript(decisions, DEMO_PACING));
 		game.on("place", handleDecision);
 		game.on("hold", handleDecision);
@@ -89,9 +80,9 @@ export const dealWatch = (
 	session.game = ignore(game);
 };
 
-export const setWatchFilter = (session: WatchSession, opener: Opener, filter: OrderFilter): void => {
+export const setWatchFilter = (session: WatchSession, build: Build, filter: OrderFilter): void => {
 	session.filter = filter;
-	dealWatch(session, opener);
+	dealWatch(session, build);
 };
 
 export const setWatchSpeed = (session: WatchSession, speed: number): void => {

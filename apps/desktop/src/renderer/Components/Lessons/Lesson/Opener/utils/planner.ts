@@ -1,5 +1,5 @@
 import { samePlacement, type Piece, type Placement, type ScriptStep } from "@tetris-trainer/game";
-import type { Position, Opener } from "../models/Opener";
+import type { Position, Build } from "../models/Build";
 
 const NEXT_BAG = "next-bag";
 
@@ -43,16 +43,16 @@ const list = (pieces: ReadonlyArray<Piece>): string => {
 	return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
 };
 
-const requiredPieces = ({ positions, optional }: Opener): Array<Piece> => [
+const requiredPieces = ({ positions, optional }: Build): Array<Piece> => [
 	...new Set(positions.map(({ placement }) => placement.mino).filter((mino) => !optional.includes(mino))),
 ];
 
-export const pieceCount = (opener: Opener): number => requiredPieces(opener).length;
+export const pieceCount = (build: Build): number => requiredPieces(build).length;
 
-export const placedCount = (opener: Opener, { placed }: PlanState): number =>
-	requiredPieces(opener).filter((piece) => placed.includes(piece)).length;
+export const placedCount = (build: Build, { placed }: PlanState): number =>
+	requiredPieces(build).filter((piece) => placed.includes(piece)).length;
 
-const positionsOf = ({ positions }: Opener, hand: Hand): Array<Position> =>
+const positionsOf = ({ positions }: Build, hand: Hand): Array<Position> =>
 	positions.filter(({ placement }) => placement.mino === hand);
 
 const missing = (position: Position, placed: ReadonlyArray<Piece>): Array<Piece> =>
@@ -88,25 +88,24 @@ export const afterHold = (state: PlanState): PlanState =>
 		? { ...state, ...draw(state), hold: state.current, holdLocked: true }
 		: { ...state, current: state.hold, hold: state.current, holdLocked: true };
 
-export const isComplete = (opener: Opener, state: PlanState): boolean =>
-	placedCount(opener, state) === pieceCount(opener);
+export const isComplete = (build: Build, state: PlanState): boolean => placedCount(build, state) === pieceCount(build);
 
-const isKept = ({ keep }: Opener, { placement }: Position): boolean => placement.mino === keep?.piece;
+const isKept = ({ keep }: Build, { placement }: Position): boolean => placement.mino === keep?.piece;
 
-const readyPositions = (opener: Opener, { current, placed }: PlanState, allowKept = true): Array<Position> =>
+const readyPositions = (build: Build, { current, placed }: PlanState, allowKept = true): Array<Position> =>
 	current === NEXT_BAG || placed.includes(current)
 		? []
-		: positionsOf(opener, current).filter(
+		: positionsOf(build, current).filter(
 				(position) =>
-					(allowKept || !isKept(opener, position)) &&
+					(allowKept || !isKept(build, position)) &&
 					isOpen(position, placed) &&
 					missing(position, placed).length === 0,
 			);
 
-const whyNotNow = (opener: Opener, { current, placed }: PlanState): string => {
+const whyNotNow = (build: Build, { current, placed }: PlanState): string => {
 	if (current === NEXT_BAG) return "this piece belongs to the next bag";
 
-	const [closest] = positionsOf(opener, current).sort(
+	const [closest] = positionsOf(build, current).sort(
 		(first, second) => missing(first, placed).length - missing(second, placed).length,
 	);
 	const needs = closest === undefined ? [] : missing(closest, placed);
@@ -124,8 +123,8 @@ const placeDecision = (position: Position, placed: ReadonlyArray<Piece>): Decisi
 		: { kind: "place", position, reason: position.description, keys: position.keys };
 };
 
-const holdDecision = (opener: Opener, state: PlanState): Decision => {
-	const why = state.current === opener.keep?.piece ? opener.keep.reason : whyNotNow(opener, state);
+const holdDecision = (build: Build, state: PlanState): Decision => {
+	const why = state.current === build.keep?.piece ? build.keep.reason : whyNotNow(build, state);
 
 	return {
 		kind: "hold",
@@ -136,87 +135,87 @@ const holdDecision = (opener: Opener, state: PlanState): Decision => {
 	};
 };
 
-const search = (opener: Opener, state: PlanState, allowHold: boolean, allowKept: boolean): Array<Decision> | null => {
-	if (isComplete(opener, state)) return [];
+const search = (build: Build, state: PlanState, allowHold: boolean, allowKept: boolean): Array<Decision> | null => {
+	if (isComplete(build, state)) return [];
 
-	for (const position of readyPositions(opener, state, allowKept)) {
-		const rest = search(opener, afterPlace(state, position.placement.mino), allowHold, allowKept);
+	for (const position of readyPositions(build, state, allowKept)) {
+		const rest = search(build, afterPlace(state, position.placement.mino), allowHold, allowKept);
 
 		if (rest) return [placeDecision(position, state.placed), ...rest];
 	}
 
 	if (!allowHold || state.holdLocked) return null;
 
-	const rest = search(opener, afterHold(state), allowHold, allowKept);
+	const rest = search(build, afterHold(state), allowHold, allowKept);
 
-	return rest ? [holdDecision(opener, state), ...rest] : null;
+	return rest ? [holdDecision(build, state), ...rest] : null;
 };
 
-const canKeep = (opener: Opener, state: PlanState): boolean =>
-	opener.keep === undefined || search(opener, state, true, false) !== null;
+const canKeep = (build: Build, state: PlanState): boolean =>
+	build.keep === undefined || search(build, state, true, false) !== null;
 
-export const plan = (opener: Opener, state: PlanState, allowHold = true): Array<Decision> | null =>
-	search(opener, state, allowHold, !canKeep(opener, state));
+export const plan = (build: Build, state: PlanState, allowHold = true): Array<Decision> | null =>
+	search(build, state, allowHold, !canKeep(build, state));
 
-const earlyPieces = (opener: Opener, order: ReadonlyArray<Piece>): Array<Piece> =>
+const earlyPieces = (build: Build, order: ReadonlyArray<Piece>): Array<Piece> =>
 	order.filter((piece, index) =>
-		positionsOf(opener, piece).every((position) => missing(position, order.slice(0, index)).length > 0),
+		positionsOf(build, piece).every((position) => missing(position, order.slice(0, index)).length > 0),
 	);
 
 const capitalized = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-export const impossibleReason = (opener: Opener, order: ReadonlyArray<Piece>): string =>
-	`${capitalized(list(earlyPieces(opener, order)))} come before the pieces they need, and hold can only keep one piece waiting at a time.`;
+export const impossibleReason = (build: Build, order: ReadonlyArray<Piece>): string =>
+	`${capitalized(list(earlyPieces(build, order)))} come before the pieces they need, and hold can only keep one piece waiting at a time.`;
 
-const earlyNote = (opener: Opener, order: ReadonlyArray<Piece>): string =>
-	`${capitalized(list(earlyPieces(opener, order)))} come early.`;
+const earlyNote = (build: Build, order: ReadonlyArray<Piece>): string =>
+	`${capitalized(list(earlyPieces(build, order)))} come early.`;
 
-const mistake = (opener: Opener, state: PlanState, kind: MistakeKind, detail?: string): Verdict => ({
+const mistake = (build: Build, state: PlanState, kind: MistakeKind, detail?: string): Verdict => ({
 	ok: false,
 	kind,
 	detail,
-	best: plan(opener, state)?.[0] ?? null,
+	best: plan(build, state)?.[0] ?? null,
 });
 
-const judgePlace = (opener: Opener, state: PlanState, placement: Placement): Verdict => {
+const judgePlace = (build: Build, state: PlanState, placement: Placement): Verdict => {
 	const { current, placed } = state;
 
 	if (current === NEXT_BAG) {
 		const stand = { ...state, current: placement.mino };
 
-		return readyPositions(opener, stand).length > 0
-			? judgePlace(opener, stand, placement)
-			: mistake(opener, state, "next-bag");
+		return readyPositions(build, stand).length > 0
+			? judgePlace(build, stand, placement)
+			: mistake(build, state, "next-bag");
 	}
 
-	const matches = positionsOf(opener, current).filter((candidate) => samePlacement(candidate.placement, placement));
+	const matches = positionsOf(build, current).filter((candidate) => samePlacement(candidate.placement, placement));
 	const position = matches.find((candidate) => missing(candidate, placed).length === 0) ?? matches[0];
 
-	if (position === undefined) return mistake(opener, state, "placement");
+	if (position === undefined) return mistake(build, state, "placement");
 
 	const needs = missing(position, placed);
 
-	if (needs.length > 0) return mistake(opener, state, "order", `Needs ${list(needs)} first.`);
+	if (needs.length > 0) return mistake(build, state, "order", `Needs ${list(needs)} first.`);
 
-	if (isKept(opener, position) && canKeep(opener, state))
-		return mistake(opener, state, "hold", `The ${name(current)} goes here only when hold must keep another piece.`);
+	if (isKept(build, position) && canKeep(build, state))
+		return mistake(build, state, "hold", `The ${name(current)} goes here only when hold must keep another piece.`);
 
 	const next = afterPlace(state, current);
 
-	return plan(opener, next) ? { ok: true, next } : mistake(opener, state, "dead-end");
+	return plan(build, next) ? { ok: true, next } : mistake(build, state, "dead-end");
 };
 
-export const judge = (opener: Opener, state: PlanState, move: Move): Verdict => {
-	if (plan(opener, state) === null)
-		return { ok: false, kind: "impossible", detail: earlyNote(opener, state.order), best: null };
+export const judge = (build: Build, state: PlanState, move: Move): Verdict => {
+	if (plan(build, state) === null)
+		return { ok: false, kind: "impossible", detail: earlyNote(build, state.order), best: null };
 
-	if (move.kind === "place") return judgePlace(opener, state, move.placement);
+	if (move.kind === "place") return judgePlace(build, state, move.placement);
 
 	const next = afterHold(state);
 
-	if (plan(opener, next) === null) return mistake(opener, state, "hold");
+	if (plan(build, next) === null) return mistake(build, state, "hold");
 
-	return opener.keep && canKeep(opener, state) && !canKeep(opener, next)
-		? mistake(opener, state, "hold", `Holding now leaves no way to keep the ${name(opener.keep.piece)} in hold.`)
+	return build.keep && canKeep(build, state) && !canKeep(build, next)
+		? mistake(build, state, "hold", `Holding now leaves no way to keep the ${name(build.keep.piece)} in hold.`)
 		: { ok: true, next };
 };
