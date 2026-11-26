@@ -60,7 +60,7 @@ const stateOf = (board: SimBoard, hold: Piece | null, bag: ReadonlyArray<Piece>)
 const successes = (board: SimBoard, hold: Piece | null): number =>
 	prefixes(BAG, 4).filter(
 		(prefix) =>
-			searchPerfectClear(stateOf(board, hold, bagStarting(prefix)), RULES, MOVER, BUDGET).kind === "reached",
+			searchPerfectClear(stateOf(board, hold, bagStarting(prefix)), 4, RULES, MOVER, BUDGET).kind === "reached",
 	).length;
 
 describe("perfect clear search", () => {
@@ -76,9 +76,16 @@ describe("perfect clear search", () => {
 		expect(successes(boardOf([...SHAPE, UPRIGHT_I]), null)).toBe(514);
 	});
 
+	it("keeps a perfect clear within the rows it is given", () => {
+		const stacked = boardOf([...SHAPE, UPRIGHT_I, { mino: Mino.J, orientation: "spawn", column: 0, row: 4 }]);
+		const state = stateOf(stacked, null, [Mino.T, Mino.S, Mino.Z, Mino.O, Mino.L, Mino.I, Mino.J]);
+
+		expect(searchPerfectClear(state, 4, RULES, MOVER, BUDGET).kind).toBe("beyond");
+	});
+
 	it("returns a route that empties the board", () => {
 		const start = stateOf(boardOf(SHAPE), Mino.I, [Mino.T, Mino.J, Mino.S, Mino.Z, Mino.O, Mino.L, Mino.I]);
-		const route = routePerfectClear(start, RULES, MOVER, BUDGET);
+		const route = routePerfectClear(start, 4, RULES, MOVER, BUDGET);
 
 		expect(route).toHaveLength(4);
 

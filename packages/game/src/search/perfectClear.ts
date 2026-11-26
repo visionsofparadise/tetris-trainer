@@ -162,14 +162,21 @@ const searchOf = (state: SearchState, rules: MoveRules, mover: Mover, budget: Se
 
 const holdCode = (state: SearchState): number => (state.hold === null ? NO_HOLD : BAG.indexOf(state.hold));
 
+const heightWithin = (board: SimBoard, rows: number): number | null => {
+	const height = perfectClearHeight(board);
+
+	return height !== null && height <= rows ? height : null;
+};
+
 export const searchPerfectClear = (
 	state: SearchState,
+	rows: number,
 	rules: MoveRules,
 	mover: Mover,
 	budget: SearchBudget,
 ): SearchResult => {
 	const search = searchOf(state, rules, mover, budget);
-	const height = perfectClearHeight(state.board);
+	const height = heightWithin(state.board, rows);
 	const hold = holdCode(state);
 
 	if (height === null) return { kind: "beyond", nodes: 0 };
@@ -198,6 +205,7 @@ export const searchPerfectClear = (
 
 export const routePerfectClear = (
 	state: SearchState,
+	rows: number,
 	rules: MoveRules,
 	mover: Mover,
 	budget: SearchBudget,
@@ -205,7 +213,7 @@ export const routePerfectClear = (
 	const search = searchOf(state, rules, mover, budget);
 	const route: Array<RouteStep> = [];
 	let board = state.board;
-	let height = perfectClearHeight(board);
+	let height = heightWithin(board, rows);
 	let hold = holdCode(state);
 	let next = 0;
 
