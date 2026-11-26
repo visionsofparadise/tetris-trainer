@@ -13,6 +13,7 @@ import { BannerCard, type Banner } from "./BannerCard";
 import { useBuildWatch, type BuildWatch } from "./hooks/useBuildWatch";
 import { OrderLabel } from "./OrderLabel";
 import { decisionMarks } from "./utils/decisionMarks";
+import { NO_FILL } from "./utils/finish";
 import { ORDER_OPTIONS } from "./utils/orderOptions";
 import { impossibleReason } from "./utils/planner";
 import type { Build } from "./models/Build";
@@ -36,7 +37,7 @@ interface WatchViewProps extends BuildWatch {
 
 const WatchView = scope<WatchViewProps>(
 	({ session, onDeal, onFilter, onSpeed, build, lesson, view, onNavigate, context }) => {
-		const { isDone, round, category, order, decisions, index, clears } = session;
+		const { isDone, isFillable, round, category, order, decisions, index, clears } = session;
 		const current = decisions[index];
 		const { title } = lesson;
 
@@ -48,13 +49,14 @@ const WatchView = scope<WatchViewProps>(
 		const marks = decisionMarks(current);
 		const reasons = useMemo(() => decisions.map((decision) => decision.reason), [decisions]);
 
-		const banner = useMemo(
-			(): Banner | null =>
-				category === "impossible"
-					? { tone: "info", title: `${title} isn't possible`, detail: impossibleReason(build, order) }
-					: null,
-			[category, title, build, order],
-		);
+		const banner = useMemo((): Banner | null => {
+			if (category === "impossible")
+				return { tone: "info", title: `${title} isn't possible`, detail: impossibleReason(build, order) };
+
+			return isDone && !isFillable
+				? { tone: "info", title: "The perfect clear isn't possible", detail: NO_FILL }
+				: null;
+		}, [category, title, build, order, isDone, isFillable]);
 
 		return (
 			<LessonShell

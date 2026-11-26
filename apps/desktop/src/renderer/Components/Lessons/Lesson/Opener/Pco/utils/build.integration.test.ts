@@ -1,4 +1,5 @@
 import {
+	BAG,
 	DEFAULT_CONFIG,
 	DEMO_HANDLING,
 	dropSteps,
@@ -11,7 +12,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { searchStateOf } from "../../../utils/searchStateOf";
 import { buildProblems, playUntilPaused } from "../../utils/buildChecks";
-import { finishRoute, finishSearch } from "../../utils/finish";
+import { FINISH_ROWS, finishRoute, finishSearch, holdMistake, lockMistake } from "../../utils/finish";
 import { loadOrder, planScript } from "../../utils/openerScript";
 import { ordersByCategory, type Category } from "../../utils/orders";
 import { plan, startState } from "../../utils/planner";
@@ -49,6 +50,22 @@ const placesI = (order: ReadonlyArray<Piece>): boolean =>
 
 const FRAME_LIMIT = 20_000;
 
+const permutationsOf4 = (): Array<Array<Piece>> => {
+	const pick = (left: ReadonlyArray<Piece>, size: number): Array<Array<Piece>> =>
+		size === 0
+			? [[]]
+			: left.flatMap((piece) =>
+					pick(
+						left.filter((other) => other !== piece),
+						size - 1,
+					).map((rest) => [piece, ...rest]),
+				);
+
+	return pick(BAG, 4);
+};
+
+const BAG_REST = (prefix: ReadonlyArray<Piece>): Array<Piece> => BAG.filter((piece) => !prefix.includes(piece));
+
 const stepUntil = (session: PracticeSession, done: () => boolean): void => {
 	const { game } = session;
 
@@ -61,7 +78,7 @@ const buildShape = (session: PracticeSession): void => {
 };
 
 const playFinishPiece = (session: PracticeSession): void => {
-	const [step] = finishRoute(searchStateOf(session.game), HANDLING) ?? [];
+	const [step] = finishRoute(searchStateOf(session.game), HANDLING, FINISH_ROWS - session.game.stats.lines) ?? [];
 
 	if (!step) throw new Error("No perfect clear is left");
 
@@ -147,7 +164,7 @@ describe("PCO", () => {
 		});
 	});
 
-	it("calls a second-bag move that leaves no perfect clear and retries from it", () => {
+	it("names a second-bag move that leaves no fill and retries from it", () => {
 		const session = practice("hold");
 
 		buildShape(session);
@@ -158,7 +175,7 @@ describe("PCO", () => {
 		session.game.input(dropSteps({ mino: current, orientation: "spawn", column: 0, row: 4 }));
 		stepUntil(session, () => session.locks > locks);
 
-		expect(session.mistake?.kind).toBe("no-perfect-clear");
+		expect(["placement", "hold"]).toContain(session.mistake?.kind);
 		expect(session.mistake?.best?.kind).toBe("place");
 
 		retryMistake(session);
@@ -189,6 +206,83 @@ describe("PCO", () => {
 				kind: "reached",
 			});
 		}
+	});
+
+	it("names a hold mistake for a hold that breaks every fill and for a fill that needed one", () => {
+		const shape = simBoardOf(loadSlide(PCO_SLIDES.find(({ title }) => title === "The gap") ?? PCO_SLIDES[0]!).board);
+		const searches = permutationsOf4().map((prefix) => {
+			const [current, ...queue] = [...prefix, ...BAG_REST(prefix)];
+
+			return finishSearch(
+				{
+					board: shape,
+					current: current ?? I,
+					hold: I,
+					holdEnabled: true,
+					holdLocked: false,
+					queue: queue.slice(0, 5),
+				},
+				DEMO_HANDLING,
+			);
+		});
+		const placeOnly = searches.find(
+			(search) => search.kind === "reached" && search.firstSteps.every(({ kind }) => kind === "place"),
+		);
+		const holdOnly = searches.find(
+			(search) => search.kind === "reached" && search.firstSteps.every(({ kind }) => kind === "hold"),
+		);
+
+		expect(holdMistake(placeOnly ?? null)).toMatchObject({ kind: "hold", best: { kind: "place" } });
+		expect(lockMistake(holdOnly ?? null)).toMatchObject({ kind: "hold", best: { kind: "place" } });
+		expect(lockMistake(placeOnly ?? null).kind).toBe("placement");
+	});
+
+	it("deals next bags with no fill among impossible rounds, judged like an impossible order", () => {
+		const unfillable = (): PracticeSession => {
+			for (;;) {
+				const session = practice("impossible");
+
+				if (!session.isFillable && plan(PCO_BUILD, startState(session.order))) return session;
+			}
+		};
+		const called = unfillable();
+		const missed = unfillable();
+
+		declareImpossible(called, PCO_BUILD, HANDLING);
+		buildShape(missed);
+
+		const locks = missed.locks;
+
+		missed.game.input([{ tap: "hardDrop" }]);
+		stepUntil(missed, () => missed.locks > locks || missed.status === "mistake");
+
+		expect({ called: called.clears, missed: missed.mistake?.kind }).toEqual({ called: 1, missed: "impossible" });
+	});
+
+	it("builds the shape and stops with a banner when a Watch round's next bag has no fill", () => {
+		const watch = initialWatch(PCO_BUILD);
+
+		watch.filter = "mixed";
+
+		do dealWatch(watch, PCO_BUILD);
+		while (watch.isFillable || watch.category === "impossible");
+
+		const { game } = watch;
+		let perfectClears = 0;
+
+		game.on("place", ({ isPerfectClear }) => {
+			if (isPerfectClear) perfectClears++;
+		});
+		game.resume();
+
+		for (let frame = 0; frame < FRAME_LIMIT && !watch.isDone; frame++) game.step();
+
+		expect({ isDone: watch.isDone, played: watch.index, perfectClears, game: watch.game === game }).toEqual({
+			isDone: true,
+			played: watch.decisions.length,
+			perfectClears: 0,
+			game: true,
+		});
 	});
 
 	it("plays every Watch round through the next bag to a perfect clear", () => {

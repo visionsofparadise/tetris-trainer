@@ -1,6 +1,6 @@
 import { DEMO_HANDLING } from "@tetris-trainer/game";
 import { ignore } from "opshot";
-import { dealNextBag, finishRoute, finishStart, routeDecisions } from "./finish";
+import { dealRound, FINISH_ROWS, finishRoute, finishStart, routeDecisions, type Round } from "./finish";
 import { DEMO_PACING, loadOrder, planScript } from "./openerScript";
 import { categorize, dealOrder, pickCategory, type Category, type OrderFilter } from "./orders";
 import { plan, startState, type Decision } from "./planner";
@@ -9,30 +9,19 @@ import type { Game, Piece } from "@tetris-trainer/game";
 
 const FINISH_GRAVITY = 0;
 
-const finishDecisions = (build: Build, order: ReadonlyArray<Piece>, bag: ReadonlyArray<Piece>): Array<Decision> => {
-	const start = finishStart(build, order, bag, DEMO_HANDLING);
-	const route = start && finishRoute(start, DEMO_HANDLING, FINISH_GRAVITY);
+const finishDecisions = (build: Build, { order, pieces, isFillable }: Round): Array<Decision> => {
+	const start =
+		build.finish && isFillable ? finishStart(build, order, pieces.slice(order.length), DEMO_HANDLING) : null;
+	const route = start && finishRoute(start, DEMO_HANDLING, FINISH_ROWS, FINISH_GRAVITY);
 
 	return route ? routeDecisions(route) : [];
-};
-
-const watchRound = (
-	build: Build,
-	order: ReadonlyArray<Piece>,
-): { readonly decisions: Array<Decision> | null; readonly pieces: Array<Piece> } => {
-	const decisions = plan(build, startState(order));
-
-	if (!build.finish || decisions === null) return { decisions, pieces: [...order] };
-
-	const bag = dealNextBag(build, order, DEMO_HANDLING);
-
-	return { decisions: [...decisions, ...finishDecisions(build, order, bag)], pieces: [...order, ...bag] };
 };
 
 export interface WatchSession {
 	game: Game;
 	filter: OrderFilter;
 	order: Array<Piece>;
+	isFillable: boolean;
 	category: Category;
 	decisions: Array<Decision>;
 	index: number;
@@ -52,6 +41,7 @@ export const initialWatch = (build: Build): WatchSession => {
 		game: ignore(game),
 		filter: "no-hold",
 		order,
+		isFillable: true,
 		category: categorize(build, order),
 		decisions: [],
 		index: 0,
@@ -67,13 +57,16 @@ export const dealWatch = (
 	build: Build,
 	category: Category = pickCategory(session.filter),
 ): void => {
-	const order = dealOrder(build, category);
-	const { decisions, pieces } = watchRound(build, order);
+	const round = dealRound(build, category, DEMO_HANDLING);
+	const { order, pieces, isFillable } = round;
+	const planned = plan(build, startState(order));
+	const decisions = planned && [...planned, ...finishDecisions(build, round)];
 	const game = loadOrder(DEMO_HANDLING, pieces);
 
 	if (build.finish) game.setGravity(FINISH_GRAVITY);
 
 	session.order = order;
+	session.isFillable = isFillable;
 	session.category = categorize(build, order);
 	session.decisions = decisions ?? [];
 	session.index = 0;
@@ -93,6 +86,13 @@ export const dealWatch = (
 			if (session.index < decisions.length) return;
 
 			game.pause();
+
+			if (!isFillable) {
+				session.isDone = true;
+
+				return;
+			}
+
 			session.clears++;
 			dealWatch(session, build);
 		};

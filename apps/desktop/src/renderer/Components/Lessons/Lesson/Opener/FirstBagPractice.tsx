@@ -17,7 +17,7 @@ import { ProgressSegments } from "./ProgressSegments";
 import { decisionMarks, NO_MARKS } from "./utils/decisionMarks";
 import { bestFinish, FINISH_LOCKS } from "./utils/finish";
 import { mistakeMarks, mistakeNotes } from "./utils/mistakeNotes";
-import { ORDER_GOALS, ORDER_OPTIONS } from "./utils/orderOptions";
+import { FINISH_GOALS, ORDER_GOALS, ORDER_OPTIONS } from "./utils/orderOptions";
 import { pieceCount, placedCount, plan } from "./utils/planner";
 import type { Build } from "./models/Build";
 import type { AppContext } from "../../../../models/AppContext";
@@ -95,7 +95,12 @@ const PracticeView = scope<PracticeViewProps>(
 				]}
 				panel={
 					<>
-						<StagePicker options={ORDER_OPTIONS} value={filter} goal={ORDER_GOALS[filter]} onChange={onFilter}>
+						<StagePicker
+							options={ORDER_OPTIONS}
+							value={filter}
+							goal={(build.finish ? FINISH_GOALS : ORDER_GOALS)[filter]}
+							onChange={onFilter}
+						>
 							<Segmented label="Guide" options={GUIDE_OPTIONS} value={guide} onChange={setGuide} />
 						</StagePicker>
 						<div className="flex flex-col gap-4">

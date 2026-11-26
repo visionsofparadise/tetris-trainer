@@ -3,6 +3,7 @@ import {
 	DEFAULT_GRAVITY,
 	routePerfectClear,
 	searchPerfectClear,
+	type Game,
 	type Handling,
 	type Move,
 	type MoveRules,
@@ -16,8 +17,11 @@ import {
 import { searchStateOf } from "../../utils/searchStateOf";
 import { playUntilPaused } from "./buildChecks";
 import { loadOrder, planScript } from "./openerScript";
+import { dealOrder, type Category } from "./orders";
 import { plan, startState, type Decision } from "./planner";
 import type { Build } from "../models/Build";
+
+export const FINISH_ROWS = 4;
 
 export const FINISH_LOCKS = 10;
 
@@ -38,14 +42,18 @@ const DEAL_TRIES = 50;
 
 const moverOf = (handling: Handling, gravity: number): Mover => ({ handling, gravity });
 
-export const finishSearch = (state: SearchState, handling: Handling, gravity = DEFAULT_GRAVITY): SearchResult =>
-	searchPerfectClear(state, RULES, moverOf(handling, gravity), BUDGET);
+export const finishSearch = (state: SearchState, handling: Handling, rows = FINISH_ROWS): SearchResult =>
+	searchPerfectClear(state, rows, RULES, moverOf(handling, DEFAULT_GRAVITY), BUDGET);
+
+export const finishSearchOf = (game: Game, handling: Handling): SearchResult =>
+	finishSearch(searchStateOf(game), handling, FINISH_ROWS - game.stats.lines);
 
 export const finishRoute = (
 	state: SearchState,
 	handling: Handling,
+	rows = FINISH_ROWS,
 	gravity = DEFAULT_GRAVITY,
-): Array<RouteStep> | null => routePerfectClear(state, RULES, moverOf(handling, gravity), BUDGET);
+): Array<RouteStep> | null => routePerfectClear(state, rows, RULES, moverOf(handling, gravity), BUDGET);
 
 export const finishStart = (
 	build: Build,
@@ -93,24 +101,51 @@ const shuffled = (pieces: ReadonlyArray<Piece>, random: () => number): Array<Pie
 	return shuffle;
 };
 
-export const dealNextBag = (
+const dealNextBag = (
 	build: Build,
 	order: ReadonlyArray<Piece>,
 	handling: Handling,
-	random = Math.random,
+	isFillable: boolean,
+	random: () => number,
 ): Array<Piece> => {
 	let bag = shuffled(BAG, random);
 
 	for (let tries = 0; tries < DEAL_TRIES; tries++) {
 		const start = finishStart(build, order, bag, handling);
 
-		if (start === null || finishSearch(start, handling).kind === "reached") return bag;
+		if (start === null || (finishSearch(start, handling).kind === "reached") === isFillable) return bag;
 
 		bag = shuffled(BAG, random);
 	}
 
 	return bag;
 };
+
+const BUILDABLE: ReadonlyArray<Category> = ["no-hold", "hold"];
+
+const NO_FILL_SHARE = 1 / 2;
+
+export interface Round {
+	readonly order: Array<Piece>;
+	readonly pieces: Array<Piece>;
+	readonly isFillable: boolean;
+}
+
+export const dealRound = (build: Build, category: Category, handling: Handling, random = Math.random): Round => {
+	if (!build.finish) {
+		const order = dealOrder(build, category, random);
+
+		return { order, pieces: order, isFillable: true };
+	}
+
+	const isFillable = category !== "impossible" || random() >= NO_FILL_SHARE;
+	const dealt = isFillable ? category : (BUILDABLE[Math.floor(random() * BUILDABLE.length)] ?? "hold");
+	const order = dealOrder(build, dealt, random);
+
+	return { order, pieces: [...order, ...dealNextBag(build, order, handling, isFillable, random)], isFillable };
+};
+
+export const NO_FILL = "No order of the next pieces and hold fills the gap.";
 
 const name = (piece: Piece): string => piece.toUpperCase();
 
@@ -139,13 +174,30 @@ const placeDecision = (move: Move, reason: string): Decision => ({
 	keys: move.keys,
 });
 
-export const bestFinish = (search: SearchResult | null): Decision | null => {
+export const bestFinish = (search: SearchResult | null, prefer: RouteStep["kind"] = "place"): Decision | null => {
 	if (search?.kind !== "reached") return null;
 
-	const step = search.firstSteps.find(({ kind }) => kind === "place") ?? search.firstSteps[0];
+	const step = search.firstSteps.find(({ kind }) => kind === prefer) ?? search.firstSteps[0];
 
 	return step ? placeDecision(step.move, placeReason(step.move, false)) : null;
 };
+
+interface FinishMistake {
+	readonly kind: "placement" | "hold";
+	readonly detail: string;
+	readonly best: Decision | null;
+}
+
+export const lockMistake = (before: SearchResult | null): FinishMistake =>
+	before?.kind === "reached" && before.firstSteps.every(({ kind }) => kind === "hold")
+		? { kind: "hold", detail: "Every fill from here holds this piece first.", best: bestFinish(before, "hold") }
+		: { kind: "placement", detail: "No fill of the gap is left from this spot.", best: bestFinish(before) };
+
+export const holdMistake = (before: SearchResult | null): FinishMistake => ({
+	kind: "hold",
+	detail: "Holding here leaves no fill of the gap.",
+	best: bestFinish(before),
+});
 
 export const routeDecisions = (route: ReadonlyArray<RouteStep>): Array<Decision> =>
 	route.flatMap(({ kind, move }, index): Array<Decision> => {
