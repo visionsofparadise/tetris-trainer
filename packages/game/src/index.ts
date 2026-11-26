@@ -34,7 +34,7 @@ export {
 	type Handling,
 	type TetrioConfig,
 } from "./config";
-export { BOARD_COLUMNS, VISIBLE_ROWS } from "./engineOptions";
+export { BOARD_COLUMNS, DEFAULT_GRAVITY, VISIBLE_ROWS } from "./engineOptions";
 export type { GameEvents, HoldEvent, InputEvent, PlaceEvent, SpawnEvent } from "./events";
 export { Game, NEXT_COUNT, type GameSnapshot, type GameStats } from "./Game";
 export {
@@ -65,4 +65,5 @@ export {
 	type QuadGoal,
 } from "./search/quad";
 export { fitAfter, homeless, type FitResult } from "./search/fit";
+export { perfectClearHeight, routePerfectClear, searchPerfectClear } from "./search/perfectClear";
 export { LIVE_BUDGET } from "./search/budgets";
