@@ -1,6 +1,5 @@
 import { ColumnWells } from "../Lesson/Drill/ColumnWells";
 import { Finesse } from "../Lesson/Drill/Finesse";
-import { DropChoice } from "../Lesson/Drill/Target/DropChoice";
 import { Spins } from "../Lesson/Drill/Target/Spins";
 import { TSpins } from "../Lesson/Drill/Target/TSpins";
 import { NumberOne } from "../Lesson/Opener/NumberOne";
@@ -45,13 +44,6 @@ export const LESSON_GROUPS: ReadonlyArray<LessonGroup> = [
 	{
 		title: "Moves",
 		lessons: [
-			{
-				id: "drop-choice",
-				title: "Drop choice",
-				detail: "Hard drop where nothing covers the spot, and slide under an overhang where something does.",
-				sections: SECTIONS,
-				Component: DropChoice,
-			},
 			{
 				id: "t-spins",
 				title: "T-spins",
