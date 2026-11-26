@@ -109,7 +109,7 @@ export const LESSON_GROUPS: ReadonlyArray<LessonGroup> = [
 			{
 				id: "pco",
 				title: "PCO",
-				detail: "A first-bag shape that leaves a gap for a perfect clear.",
+				detail: "A first-bag shape and the next bag's fill for a perfect clear in four rows.",
 				sections: SECTIONS,
 				Component: Pco,
 			},

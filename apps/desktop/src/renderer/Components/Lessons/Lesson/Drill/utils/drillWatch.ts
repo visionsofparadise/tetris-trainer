@@ -1,7 +1,7 @@
 import { simBoardOf, type Game, type SimBoard } from "@tetris-trainer/game";
 import { ignore } from "opshot";
+import { searchStateOf } from "../../utils/searchStateOf";
 import { pausedGame } from "./pausedGame";
-import { searchStateOf } from "./searchStateOf";
 import type { WatchDeal } from "../models/WatchDeal";
 
 export interface DrillWatchSession<R> {

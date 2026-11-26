@@ -42,4 +42,5 @@ export const PCO_BUILD: Build = {
 	positions: POSITIONS,
 	optional: [Mino.I],
 	keep: { piece: Mino.I, reason: "the I stays in hold for the perfect clear" },
+	finish: "perfect-clear",
 };

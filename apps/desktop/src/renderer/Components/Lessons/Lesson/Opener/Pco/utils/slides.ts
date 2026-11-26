@@ -1,10 +1,20 @@
-import { Mino, type Block } from "@tetris-trainer/game";
+import { Mino, type Block, type Placement } from "@tetris-trainer/game";
 import { I_UPRIGHT, J_POSITION, L_POSITION, O_POSITION, S_POSITION, T_POSITION, Z_POSITION } from "./build";
 import type { BoardSlide } from "../../../Slide";
 
 const RECTANGLE = [J_POSITION, O_POSITION, L_POSITION];
 const TRAPEZOID = [Z_POSITION, T_POSITION, S_POSITION];
 const SHAPE = [...RECTANGLE, ...TRAPEZOID];
+
+const I_FIRST_ROW: Placement = { mino: Mino.I, orientation: "spawn", column: 3, row: 0 };
+
+const I_THIRD_ROW: Placement = { mino: Mino.I, orientation: "spawn", column: 3, row: 2 };
+
+const UPRIGHT_FILL: ReadonlyArray<Placement> = [
+	{ mino: Mino.J, orientation: "spawn", column: 4, row: 0 },
+	{ mino: Mino.S, orientation: "right", column: 4, row: 1 },
+	{ mino: Mino.T, orientation: "reverse", column: 5, row: 2 },
+];
 
 const GAP: ReadonlyArray<Block> = [
 	...[3, 4, 5, 6].map((column): Block => [column, 0]),
@@ -18,7 +28,7 @@ export const PCO_SLIDES: ReadonlyArray<BoardSlide> = [
 		title: "PCO",
 		notes: [
 			{
-				text: "PCO, the Perfect Clear Opener, is a first-bag shape. The L, J and O build a rectangle.",
+				text: "PCO, the Perfect Clear Opener, builds a shape from the first bag and fills it from the next. The L, J and O build a rectangle.",
 				aims: RECTANGLE,
 			},
 			{ text: "The T, S and Z build a trapezoid.", aims: TRAPEZOID },
@@ -64,13 +74,65 @@ export const PCO_SLIDES: ReadonlyArray<BoardSlide> = [
 		queue: [Mino.S, Mino.O, Mino.Z, Mino.I, Mino.T, Mino.L, Mino.J],
 	},
 	{
-		title: "Next: the perfect clear",
+		title: "The gap",
 		notes: [
-			{ text: "The next bag fills this gap for a perfect clear in four lines, a later lesson.", aims: [GAP] },
+			{
+				text: "The next bag and the held I fill this gap for a perfect clear: four rows in ten pieces.",
+				aims: [GAP],
+			},
 			{
 				text: "With the I in hold, 84.64% of next bags make the perfect clear. With the I upright, 61.19% do. That's why the I waits in hold.",
 				aims: ["hold"],
 			},
+		],
+		board: [...SHAPE, { hold: Mino.I }],
+		marks: [],
+	},
+	{
+		title: "Upright I",
+		notes: [
+			{
+				text: "The next pieces decide where the I goes. Here it stands upright at the gap's left edge.",
+				aims: [I_UPRIGHT],
+			},
+			{ text: "The J, S and T fill the rest, and the L stays in hold.", aims: UPRIGHT_FILL },
+		],
+		board: [...SHAPE, { hold: Mino.I }],
+		marks: [I_UPRIGHT, ...UPRIGHT_FILL],
+		queue: [Mino.J, Mino.L, Mino.S, Mino.T, Mino.O, Mino.Z, Mino.I],
+	},
+	{
+		title: "First-row I",
+		notes: [
+			{
+				text: "Here the I lies on the first row and clears it, leaving three rows for the O, T and J.",
+				aims: [I_FIRST_ROW],
+			},
+		],
+		board: [...SHAPE, { hold: Mino.I }],
+		marks: [I_FIRST_ROW],
+		queue: [Mino.Z, Mino.O, Mino.T, Mino.J, Mino.S, Mino.L, Mino.I],
+	},
+	{
+		title: "Third-row I",
+		notes: [
+			{
+				text: "Here the I lies on the third row and clears it, leaving three rows for the L, O and T.",
+				aims: [I_THIRD_ROW],
+			},
+		],
+		board: [...SHAPE, { hold: Mino.I }],
+		marks: [I_THIRD_ROW],
+		queue: [Mino.Z, Mino.L, Mino.O, Mino.T, Mino.S, Mino.J, Mino.I],
+	},
+	{
+		title: "The second T",
+		notes: [
+			{
+				text: "The first bag's T leaves the gap needing a second T, so a T early in the next bag makes the fill easiest.",
+				aims: [T_POSITION],
+			},
+			{ text: "Without one, a line cleared in the middle of the gap stands in for the T.", aims: [GAP] },
 		],
 		board: [...SHAPE, { hold: Mino.I }],
 		marks: [],

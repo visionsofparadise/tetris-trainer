@@ -2,7 +2,7 @@ import { DEFAULT_CONFIG, LIVE_BUDGET, searchQuadReady } from "@tetris-trainer/ga
 import { createMutableState } from "opshot";
 import { describe, expect, it, vi } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
-import { searchStateOf } from "../../utils/searchStateOf";
+import { searchStateOf } from "../../../utils/searchStateOf";
 import { continueDrill } from "../../utils/drillRecovery";
 import { createDrillSession, dealDrill, type DrillSession } from "../../utils/drillSession";
 import { createDrillWatch, dealDrillWatch, stopDrillWatch } from "../../utils/drillWatch";

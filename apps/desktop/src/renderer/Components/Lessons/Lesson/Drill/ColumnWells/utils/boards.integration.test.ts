@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, LIVE_BUDGET, Mino, rowsReady, searchQuadReady, type SimBoard } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { searchStateOf } from "../../utils/searchStateOf";
+import { searchStateOf } from "../../../utils/searchStateOf";
 import {
 	cleanOpening,
 	CONVERT_SEEDS,

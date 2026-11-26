@@ -1,4 +1,6 @@
 import { ignore } from "opshot";
+import { searchStateOf } from "../../utils/searchStateOf";
+import { bestFinish, dealNextBag, finishSearch } from "./finish";
 import { loadOrder } from "./openerScript";
 import { dealOrder, pickCategory, type Category, type OrderFilter } from "./orders";
 import {
@@ -12,16 +14,21 @@ import {
 	type PlanState,
 } from "./planner";
 import type { Build } from "../models/Build";
-import type { Block, Game, GameSnapshot, Handling, Piece } from "@tetris-trainer/game";
+import type { Block, Game, GameSnapshot, Handling, Piece, SearchResult } from "@tetris-trainer/game";
+
+type Phase = "build" | "finish";
 
 interface Checkpoint {
 	readonly snapshot: GameSnapshot;
 	readonly state: PlanState;
+	readonly phase: Phase;
+	readonly locks: number;
+	readonly finish: SearchResult | null;
 }
 
 type PracticeStatus = "playing" | "mistake";
 
-export type PracticeMistakeKind = MistakeKind | "possible" | "top-out";
+export type PracticeMistakeKind = MistakeKind | "possible" | "top-out" | "no-perfect-clear";
 
 export interface PracticeMistake extends Omit<Mistake, "kind"> {
 	readonly kind: PracticeMistakeKind;
@@ -33,6 +40,9 @@ export interface PracticeSession {
 	filter: OrderFilter;
 	order: Array<Piece>;
 	state: PlanState;
+	phase: Phase;
+	locks: number;
+	finish: SearchResult | null;
 	start: Checkpoint;
 	checkpoint: Checkpoint;
 	status: PracticeStatus;
@@ -40,12 +50,20 @@ export interface PracticeSession {
 	clears: number;
 }
 
-const checkpointOf = (game: Game, state: PlanState): Checkpoint => ignore({ snapshot: game.snapshot(), state });
+type Progress = Pick<PracticeSession, "state" | "phase" | "locks" | "finish">;
+
+const FIRST: Omit<Progress, "state"> = { phase: "build", locks: 0, finish: null };
+
+const checkpointOf = (game: Game, { state, phase, locks, finish }: Progress): Checkpoint =>
+	ignore({ snapshot: game.snapshot(), state, phase, locks, finish });
+
+const loadRound = (build: Build, handling: Handling, order: ReadonlyArray<Piece>): Game =>
+	loadOrder(handling, build.finish ? [...order, ...dealNextBag(build, order, handling)] : order);
 
 export const initialPractice = (build: Build, handling: Handling): PracticeSession => {
 	const order = dealOrder(build, pickCategory("no-hold"));
 	const game = loadOrder(handling, order);
-	const start = checkpointOf(game, startState(order));
+	const start = checkpointOf(game, { state: startState(order), ...FIRST });
 
 	game.pause();
 
@@ -54,6 +72,7 @@ export const initialPractice = (build: Build, handling: Handling): PracticeSessi
 		filter: "no-hold",
 		order,
 		state: start.state,
+		...FIRST,
 		start,
 		checkpoint: start,
 		status: "playing",
@@ -81,14 +100,25 @@ export const dealPractice = (
 	category: Category = pickCategory(session.filter),
 ): void => {
 	const order = dealOrder(build, category);
-	const game = loadOrder(handling, order);
-	const start = checkpointOf(game, startState(order));
+	const game = loadRound(build, handling, order);
+	const start = checkpointOf(game, { state: startState(order), ...FIRST });
 
 	const isActive = (): boolean => session.status === "playing" && session.game === game;
 
-	const respond = (move: Move, placed: PracticeMistake["placed"]): void => {
-		if (!isActive()) return;
+	const startFinish = (): void => {
+		const finish = finishSearch(searchStateOf(game), handling);
 
+		if (finish.kind === "beyond") {
+			clear(session, build, handling);
+
+			return;
+		}
+
+		session.phase = "finish";
+		session.finish = ignore(finish);
+	};
+
+	const respond = (move: Move, placed: PracticeMistake["placed"]): void => {
 		const verdict = judge(build, session.state, move);
 
 		if (!verdict.ok) {
@@ -99,13 +129,43 @@ export const dealPractice = (
 
 		session.state = verdict.next;
 
-		if (isComplete(build, verdict.next)) clear(session, build, handling);
+		if (!isComplete(build, verdict.next)) return;
+
+		if (build.finish) startFinish();
+		else clear(session, build, handling);
 	};
 
-	game.on("place", ({ placement, cells }) => respond({ kind: "place", placement }, cells));
-	game.on("hold", () => respond({ kind: "hold" }, "hold"));
+	const judgeFinish = (cells: ReadonlyArray<Block>, isPerfectClear: boolean): void => {
+		if (isPerfectClear) {
+			clear(session, build, handling);
+
+			return;
+		}
+
+		const finish = finishSearch(searchStateOf(game), handling);
+
+		if (finish.kind === "beyond") {
+			fail(session, { kind: "no-perfect-clear", placed: cells, best: bestFinish(session.finish) });
+
+			return;
+		}
+
+		session.finish = ignore(finish);
+	};
+
+	game.on("place", ({ placement, cells, isPerfectClear }) => {
+		if (!isActive()) return;
+
+		session.locks++;
+
+		if (session.phase === "finish") judgeFinish(cells, isPerfectClear);
+		else respond({ kind: "place", placement }, cells);
+	});
+	game.on("hold", () => {
+		if (isActive() && session.phase === "build") respond({ kind: "hold" }, "hold");
+	});
 	game.on("spawn", () => {
-		if (isActive()) session.checkpoint = checkpointOf(game, session.state);
+		if (isActive()) session.checkpoint = checkpointOf(game, session);
 	});
 	game.on("topout", () => {
 		if (isActive()) fail(session, { kind: "top-out", placed: null, best: null });
@@ -113,6 +173,9 @@ export const dealPractice = (
 
 	session.order = order;
 	session.state = start.state;
+	session.phase = start.phase;
+	session.locks = start.locks;
+	session.finish = start.finish;
 	session.start = start;
 	session.checkpoint = start;
 	session.status = "playing";
@@ -123,6 +186,9 @@ export const dealPractice = (
 const resumeFrom = (session: PracticeSession, checkpoint: Checkpoint): void => {
 	session.game.restore(checkpoint.snapshot);
 	session.state = checkpoint.state;
+	session.phase = checkpoint.phase;
+	session.locks = checkpoint.locks;
+	session.finish = checkpoint.finish;
 	session.checkpoint = checkpoint;
 	session.status = "playing";
 	session.mistake = null;

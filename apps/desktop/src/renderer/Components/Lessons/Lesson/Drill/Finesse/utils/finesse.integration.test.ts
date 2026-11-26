@@ -15,7 +15,7 @@ import {
 } from "@tetris-trainer/game";
 import { createMutableState } from "opshot";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { searchStateOf } from "../../utils/searchStateOf";
+import { searchStateOf } from "../../../utils/searchStateOf";
 import { continueDrill } from "../../utils/drillRecovery";
 import { createDrillSession, dealDrill, retryMistake } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";

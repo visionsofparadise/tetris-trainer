@@ -9,8 +9,8 @@ import {
 	type SimBoard,
 } from "@tetris-trainer/game";
 import { ignore } from "opshot";
+import { searchStateOf } from "../../utils/searchStateOf";
 import { pausedGame } from "./pausedGame";
-import { searchStateOf } from "./searchStateOf";
 import type { DrillCallbacks, DrillJudgement, DrillLock, DrillRound } from "../models/DrillCallbacks";
 import type { DrillMistake } from "../models/DrillMistake";
 

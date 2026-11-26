@@ -1,6 +1,17 @@
-import { DEFAULT_CONFIG, DEMO_HANDLING, dropSteps, Mino, placementCells, type Piece } from "@tetris-trainer/game";
+import {
+	DEFAULT_CONFIG,
+	DEMO_HANDLING,
+	dropSteps,
+	lockCells,
+	Mino,
+	placementCells,
+	simBoardOf,
+	type Piece,
+} from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
+import { searchStateOf } from "../../../utils/searchStateOf";
 import { buildProblems, playUntilPaused } from "../../utils/buildChecks";
+import { finishRoute, finishSearch } from "../../utils/finish";
 import { loadOrder, planScript } from "../../utils/openerScript";
 import { ordersByCategory, type Category } from "../../utils/orders";
 import { plan, startState } from "../../utils/planner";
@@ -11,7 +22,9 @@ import {
 	retryMistake,
 	type PracticeSession,
 } from "../../utils/practiceSession";
+import { loadSlide } from "../../../utils/loadSlide";
 import { slideProblems } from "../../utils/slideChecks";
+import { dealWatch, initialWatch } from "../../utils/watchSession";
 import { PCO_BUILD } from "./build";
 import { PCO_SLIDES } from "./slides";
 
@@ -33,6 +46,30 @@ const placesI = (order: ReadonlyArray<Piece>): boolean =>
 	(plan(PCO_BUILD, startState(order)) ?? []).some(
 		(decision) => decision.kind === "place" && decision.position.placement.mino === I,
 	);
+
+const FRAME_LIMIT = 20_000;
+
+const stepUntil = (session: PracticeSession, done: () => boolean): void => {
+	const { game } = session;
+
+	for (let frame = 0; frame < FRAME_LIMIT && !done() && session.game === game; frame++) game.step();
+};
+
+const buildShape = (session: PracticeSession): void => {
+	session.game.input(planScript(plan(PCO_BUILD, session.state) ?? [], FAST));
+	stepUntil(session, () => session.phase === "finish" || session.status === "mistake");
+};
+
+const playFinishPiece = (session: PracticeSession): void => {
+	const [step] = finishRoute(searchStateOf(session.game), HANDLING) ?? [];
+
+	if (!step) throw new Error("No perfect clear is left");
+
+	const locks = session.locks;
+
+	session.game.input([...(step.kind === "hold" ? [{ tap: "hold" as const }] : []), ...step.move.keys]);
+	stepUntil(session, () => session.locks > locks || session.status === "mistake");
+};
 
 const cellKeys = (cells: ReadonlyArray<readonly [number, number]>): Array<string> =>
 	cells.map(([x, y]) => `${x},${y}`).sort();
@@ -90,11 +127,93 @@ describe("PCO", () => {
 		expect(session.mistake?.best).not.toBeNull();
 
 		retryMistake(session);
-		session.game.input(planScript(plan(PCO_BUILD, session.state) ?? [], FAST));
-		playUntilPaused(session.game);
+		buildShape(session);
 
-		expect(session.clears).toBe(1);
-		expect(session.status).toBe("playing");
+		expect(session.phase).toBe("finish");
+
+		const game = session.game;
+		let perfectClears = 0;
+
+		game.on("place", ({ isPerfectClear }) => {
+			if (isPerfectClear) perfectClears++;
+		});
+
+		while (session.game === game && session.status === "playing") playFinishPiece(session);
+
+		expect({ perfectClears, clears: session.clears, status: session.status }).toEqual({
+			perfectClears: 1,
+			clears: 1,
+			status: "playing",
+		});
+	});
+
+	it("calls a second-bag move that leaves no perfect clear and retries from it", () => {
+		const session = practice("hold");
+
+		buildShape(session);
+
+		const locks = session.locks;
+		const { current } = searchStateOf(session.game);
+
+		session.game.input(dropSteps({ mino: current, orientation: "spawn", column: 0, row: 4 }));
+		stepUntil(session, () => session.locks > locks);
+
+		expect(session.mistake?.kind).toBe("no-perfect-clear");
+		expect(session.mistake?.best?.kind).toBe("place");
+
+		retryMistake(session);
+
+		expect({ phase: session.phase, locks: session.locks, status: session.status }).toEqual({
+			phase: "finish",
+			locks,
+			status: "playing",
+		});
+	});
+
+	it("keeps a perfect clear open with the I where each home slide puts it", () => {
+		const homes = PCO_SLIDES.filter(({ title }) => title.endsWith(" I"));
+
+		expect(homes.map(({ title }) => title)).toEqual(["Upright I", "First-row I", "Third-row I"]);
+
+		for (const slide of homes) {
+			const [home] = slide.marks;
+			const [first, second, ...rest] = slide.queue ?? [];
+
+			if (!home || !first || !second) throw new Error(`${slide.title} needs a home and a queue`);
+
+			const board = lockCells(simBoardOf(loadSlide(slide).board), placementCells(home), "none").board;
+			const state = { board, current: second, hold: first, holdEnabled: true, holdLocked: false, queue: rest };
+
+			expect({ slide: slide.title, kind: finishSearch(state, DEMO_HANDLING).kind }).toEqual({
+				slide: slide.title,
+				kind: "reached",
+			});
+		}
+	});
+
+	it("plays every Watch round through the next bag to a perfect clear", () => {
+		const watch = initialWatch(PCO_BUILD);
+
+		for (let round = 0; round < 24; round++) {
+			watch.filter = round % 2 === 0 ? "no-hold" : "with-hold";
+			dealWatch(watch, PCO_BUILD);
+
+			const { game } = watch;
+			let perfectClears = 0;
+
+			game.on("place", ({ isPerfectClear }) => {
+				if (isPerfectClear) perfectClears++;
+			});
+			game.resume();
+
+			for (let frame = 0; frame < FRAME_LIMIT && watch.game === game; frame++) game.step();
+
+			expect({ round, order: watch.order.join(""), perfectClears }).toEqual({
+				round,
+				order: watch.order.join(""),
+				perfectClears: 1,
+			});
+		}
 	});
 
 	it("marks an impossible call right only when the order can't be built", () => {

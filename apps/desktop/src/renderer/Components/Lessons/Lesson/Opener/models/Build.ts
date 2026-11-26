@@ -20,8 +20,11 @@ interface Keep {
 	readonly reason: string;
 }
 
+type Finish = "perfect-clear";
+
 export interface Build {
 	readonly positions: ReadonlyArray<Position>;
 	readonly optional: ReadonlyArray<Piece>;
 	readonly keep?: Keep;
+	readonly finish?: Finish;
 }

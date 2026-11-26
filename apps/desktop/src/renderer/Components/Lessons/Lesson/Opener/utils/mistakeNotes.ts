@@ -13,6 +13,7 @@ const MISTAKE_TITLES: Record<PracticeMistakeKind, string> = {
 	impossible: "Impossible",
 	possible: "Possible",
 	"top-out": "Top out",
+	"no-perfect-clear": "No perfect clear",
 };
 
 const bestAt = (best: PracticeMistake["best"]): NoteTarget["at"] | null => {

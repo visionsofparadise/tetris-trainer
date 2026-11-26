@@ -15,6 +15,7 @@ import { useKeyPress } from "./hooks/useKeyPress";
 import { OrderControls } from "./OrderControls";
 import { ProgressSegments } from "./ProgressSegments";
 import { decisionMarks, NO_MARKS } from "./utils/decisionMarks";
+import { bestFinish, FINISH_LOCKS } from "./utils/finish";
 import { mistakeMarks, mistakeNotes } from "./utils/mistakeNotes";
 import { ORDER_GOALS, ORDER_OPTIONS } from "./utils/orderOptions";
 import { pieceCount, placedCount, plan } from "./utils/planner";
@@ -44,17 +45,20 @@ const PracticeView = scope<PracticeViewProps>(
 	({ session, onDeal, onFilter, onRetry, onRestart, onImpossible, build, lesson, view, onNavigate, context }) => {
 		const { status, filter, mistake, clears } = session;
 		const { config } = context.settings;
-		const pieces = pieceCount(build);
-		const placed = placedCount(build, session.state);
+		const pieces = build.finish ? FINISH_LOCKS : pieceCount(build);
+		const placed = build.finish ? session.locks : placedCount(build, session.state);
 		const isMistake = status === "mistake";
 		const canCallImpossible = status === "playing" && filter === "mixed";
 		const pause = usePause(context);
 		const [guide, setGuide] = useState<Guide>("off");
 
-		const guideMarks = useMemo(
-			() => (guide === "on" && status === "playing" ? decisionMarks(plan(build, session.state)?.[0]) : NO_MARKS),
-			[guide, status, build, session.state],
-		);
+		const guideMarks = useMemo(() => {
+			if (guide === "off" || status !== "playing") return NO_MARKS;
+
+			return decisionMarks(
+				session.phase === "finish" ? (bestFinish(session.finish) ?? undefined) : plan(build, session.state)?.[0],
+			);
+		}, [guide, status, build, session.state, session.phase, session.finish]);
 
 		const handleDeal = useResuming(pause, onDeal);
 		const handleRestart = useResuming(pause, onRestart);

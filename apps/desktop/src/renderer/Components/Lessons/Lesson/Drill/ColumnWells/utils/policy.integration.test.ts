@@ -10,7 +10,7 @@ import {
 	type SimBoard,
 } from "@tetris-trainer/game";
 import { describe, expect, it } from "vitest";
-import { searchStateOf } from "../../utils/searchStateOf";
+import { searchStateOf } from "../../../utils/searchStateOf";
 import { emptyOpening, openingGame } from "./boards";
 import { coveredCells } from "./boardFacts";
 import { DEV_BOARDS, devOpening } from "./devBoards";

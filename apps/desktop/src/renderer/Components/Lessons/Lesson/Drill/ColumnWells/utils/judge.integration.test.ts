@@ -12,7 +12,7 @@ import {
 import { createMutableState } from "opshot";
 import { describe, expect, it } from "vitest";
 import { createLocalSearch } from "../../utils/localSearch";
-import { searchStateOf } from "../../utils/searchStateOf";
+import { searchStateOf } from "../../../utils/searchStateOf";
 import { createDrillSession, dealDrill } from "../../utils/drillSession";
 import { playerOf } from "../../utils/player";
 import { openingGame, type WellsOpening } from "./boards";

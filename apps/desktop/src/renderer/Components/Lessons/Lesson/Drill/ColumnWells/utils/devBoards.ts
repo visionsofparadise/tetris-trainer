@@ -9,7 +9,7 @@ import {
 	type Placement,
 	type ScriptStep,
 } from "@tetris-trainer/game";
-import { searchStateOf } from "../../utils/searchStateOf";
+import { searchStateOf } from "../../../utils/searchStateOf";
 import { openingGame, type WellsOpening } from "./boards";
 import { describeWells } from "./describe";
 import { moverOf } from "./rules";
