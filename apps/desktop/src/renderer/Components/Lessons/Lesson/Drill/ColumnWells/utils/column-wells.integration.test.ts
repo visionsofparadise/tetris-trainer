@@ -12,7 +12,7 @@ import { loadSlide } from "../../../utils/loadSlide";
 import { DEV_BOARDS, devDeal, devKeys, devOpening, devStart, type DevBoardName } from "./devBoards";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, moverOf, wellsRules } from "./rules";
-import { WELLS_SLIDES } from "./slides";
+import { NINE_ZERO_SLIDES, SIX_THREE_SLIDES } from "./slides";
 import { wellStage, type WellStageId } from "./stages";
 import { playAsUser } from "./userPlay";
 import { startWells, wellsCallbacks, wellsPolicy, type WellsState } from "./wellsDrill";
@@ -133,10 +133,13 @@ describe("Column wells lesson", () => {
 		expect(searchStateOf(session.game).board.rows.every((row) => row === 0)).toBe(true);
 	});
 
-	it("plays a Watch round and narrates each piece's side", async () => {
+	it.each([
+		["nine-zero", /^(Stack|Beside the well|Quad): [IJLOSTZ]$/],
+		["six-three", /^(Six-side|Three-side|Quad): [IJLOSTZ]$/],
+	] as const)("plays a %s Watch round and narrates each piece's side", async (stageId, narration) => {
 		const session = createDrillWatch<WellStage>();
 
-		dealDrillWatch(session, { ...wellsWatch(JUDGE.search, 0), locks: WATCH_LOCKS });
+		dealDrillWatch(session, { ...wellsWatch(JUDGE.search, wellStage(stageId)), locks: WATCH_LOCKS });
 
 		for (let frame = 0; frame < FRAME_LIMIT && !session.isDone; frame++) {
 			session.game.step();
@@ -145,14 +148,14 @@ describe("Column wells lesson", () => {
 
 		expect(session.isDone).toBe(true);
 		expect(session.lines).toHaveLength(WATCH_LOCKS);
-		expect(session.lines.every((line) => /^(Stack|Beside the well|Quad): [IJLOSTZ]$/.test(line))).toBe(true);
+		expect(session.lines.every((line) => narration.test(line))).toBe(true);
 	});
 
 	it("stops a Watch round's thinking and search once the round is stopped", async () => {
 		const quadReady = vi.fn(JUDGE.search.quadReady);
 		const session = createDrillWatch<WellStage>();
 
-		dealDrillWatch(session, wellsWatch({ ...JUDGE.search, quadReady }, 0));
+		dealDrillWatch(session, wellsWatch({ ...JUDGE.search, quadReady }, wellStage("nine-zero")));
 		stopDrillWatch(session);
 		await new Promise((resolve) => setTimeout(resolve, 400));
 
@@ -160,7 +163,10 @@ describe("Column wells lesson", () => {
 		expect(session.lines).toEqual([]);
 	});
 
-	it.each(WELLS_SLIDES.map((slide) => [slide.title, slide] as const))("loads the %s slide", (_, slide) => {
-		expect(() => loadSlide(slide)).not.toThrow();
-	});
+	it.each([...NINE_ZERO_SLIDES, ...SIX_THREE_SLIDES].map((slide) => [slide.title, slide] as const))(
+		"loads the %s slide",
+		(_, slide) => {
+			expect(() => loadSlide(slide)).not.toThrow();
+		},
+	);
 });

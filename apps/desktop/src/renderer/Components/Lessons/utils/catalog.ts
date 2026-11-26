@@ -1,4 +1,5 @@
-import { ColumnWells } from "../Lesson/Drill/ColumnWells";
+import { NineZero } from "../Lesson/Drill/ColumnWells/NineZero";
+import { SixThree } from "../Lesson/Drill/ColumnWells/SixThree";
 import { Finesse } from "../Lesson/Drill/Finesse";
 import { Spins } from "../Lesson/Drill/Target/Spins";
 import { TSpins } from "../Lesson/Drill/Target/TSpins";
@@ -33,11 +34,18 @@ export const LESSON_GROUPS: ReadonlyArray<LessonGroup> = [
 		title: "Quads",
 		lessons: [
 			{
-				id: "column-wells",
-				title: "Column wells",
-				detail: "Stack 9-0 and 6-3 around one open column and clear by quads.",
+				id: "nine-zero",
+				title: "9-0 stacking",
+				detail: "Stack flat beside one well in the right column and clear by quads.",
 				sections: SECTIONS,
-				Component: ColumnWells,
+				Component: NineZero,
+			},
+			{
+				id: "six-three",
+				title: "6-3 stacking",
+				detail: "Stack a six-wide and a three-wide side around the seventh column and clear by quads.",
+				sections: SECTIONS,
+				Component: SixThree,
 			},
 		],
 	},

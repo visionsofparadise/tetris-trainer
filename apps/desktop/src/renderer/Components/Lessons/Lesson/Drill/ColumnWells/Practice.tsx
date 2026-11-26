@@ -12,7 +12,7 @@ import { describeWells } from "./utils/describe";
 import { devBoardNamed, devDeal, devDescribe, devStart } from "./utils/devBoards";
 import { wellOverlays } from "./utils/overlays";
 import { wellsProgress } from "./utils/progress";
-import { WELL_STAGES, wellStage, type WellStageId } from "./utils/stages";
+import { wellStage, type WellStage, type WellStageId } from "./utils/stages";
 import { dealWells, startWells, wellsCallbacks, wellsPolicy, type WellsState } from "./utils/wellsDrill";
 import type { LessonScreenProps } from "../../../../../models/Lesson";
 import type { BoardMark } from "../../../../Play/Board";
@@ -32,14 +32,13 @@ const LABELS = { next: "Next run", resume: "Continue" };
 
 const NO_MARKS: ReadonlyArray<BoardMark> = [];
 
-const startFirst = (): WellsState => startStage(wellStage("nine-zero"), randomSeed());
-
 interface PracticeViewProps extends LessonScreenProps {
+	readonly stages: ReadonlyArray<WellStage>;
 	readonly practice: PracticeHandle<WellsState>;
 	readonly onStage: (id: WellStageId) => void;
 }
 
-const PracticeView = scope<PracticeViewProps>(({ practice, onStage, ...screen }) => {
+const PracticeView = scope<PracticeViewProps>(({ stages, practice, onStage, ...screen }) => {
 	const { context } = screen;
 	const { session } = practice;
 	const { state, board, passed } = session;
@@ -60,7 +59,7 @@ const PracticeView = scope<PracticeViewProps>(({ practice, onStage, ...screen })
 			panel={
 				<>
 					<StagePanel
-						stages={WELL_STAGES}
+						stages={stages}
 						stage={stage}
 						label={label}
 						value={value}
@@ -89,17 +88,23 @@ const PracticeView = scope<PracticeViewProps>(({ practice, onStage, ...screen })
 	);
 });
 
-export function Practice(screen: LessonScreenProps) {
+interface PracticeProps extends LessonScreenProps {
+	readonly stages: ReadonlyArray<WellStage>;
+}
+
+export function Practice({ stages, ...screen }: PracticeProps) {
 	const { settings, search } = screen.context;
+	const [first] = stages;
 
 	const callbacks = useCallback(
 		() => wellsCallbacks({ player: playerOf(settings.config), search }, dealRound),
 		[settings, search],
 	);
+	const startFirst = useCallback(() => startStage(first ?? wellStage("nine-zero"), randomSeed()), [first]);
 	const practice = useDrillPractice(startFirst, callbacks, POLICY);
 	const { onStart } = practice;
 
 	const handleStage = useCallback((id: WellStageId) => onStart(startStage(wellStage(id), randomSeed())), [onStart]);
 
-	return <PracticeView practice={practice} onStage={handleStage} {...screen} />;
+	return <PracticeView stages={stages} practice={practice} onStage={handleStage} {...screen} />;
 }

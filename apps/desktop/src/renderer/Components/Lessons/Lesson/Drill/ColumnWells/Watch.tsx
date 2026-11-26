@@ -28,10 +28,14 @@ const WatchView = scope<WatchViewProps>(({ watch, ...screen }) => {
 	);
 });
 
-export function Watch(screen: LessonScreenProps) {
+interface WatchProps extends LessonScreenProps {
+	readonly stage: WellStage;
+}
+
+export function Watch({ stage, ...screen }: WatchProps) {
 	const { search } = screen.context;
 
-	const deal = useCallback((count: number) => wellsWatch(search, count), [search]);
+	const deal = useCallback(() => wellsWatch(search, stage), [search, stage]);
 	const watch = useDrillWatch(deal);
 
 	return <WatchView watch={watch} {...screen} />;

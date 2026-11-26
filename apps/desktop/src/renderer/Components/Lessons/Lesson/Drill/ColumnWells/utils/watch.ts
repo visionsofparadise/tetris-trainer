@@ -3,7 +3,7 @@ import { randomSeed } from "../../utils/randomSeed";
 import { emptyOpening, openingGame } from "./boards";
 import { chooseMove, choiceKeys } from "./policy";
 import { goalOf, wellsRules, WELLS_GRAVITY } from "./rules";
-import { wellStage, type WellStage } from "./stages";
+import type { WellStage } from "./stages";
 import type { SearchClient } from "../../../../../../models/SearchClient";
 import type { WatchDeal } from "../../models/WatchDeal";
 
@@ -30,8 +30,6 @@ const thinking = (signal: AbortSignal): Promise<void> =>
 		else signal.addEventListener("abort", stop, { once: true });
 	});
 
-const watchStage = (count: number): WellStage => wellStage(count % 2 === 0 ? "nine-zero" : "six-three");
-
 const sideOf = (stage: WellStage, { cells, lines }: Move): string => {
 	if (lines === QUAD_LINES) return "Quad";
 
@@ -45,8 +43,7 @@ const watchLine = (stage: WellStage, move: Move): string =>
 
 export const watchGame = (seed: number): Game => openingGame(emptyOpening(seed), DEMO_HANDLING);
 
-export const wellsWatch = (search: SearchClient, count: number): WatchDeal<WellStage> => {
-	const stage = watchStage(count);
+export const wellsWatch = (search: SearchClient, stage: WellStage): WatchDeal<WellStage> => {
 	const goal = goalOf(stage);
 
 	return {

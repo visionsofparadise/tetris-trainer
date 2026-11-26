@@ -9,7 +9,7 @@ import {
 	type Placement,
 } from "@tetris-trainer/game";
 import { fourCount, wellTint } from "./overlays";
-import { NINE_ZERO_WELL, SIX_THREE_WELL, wellStage } from "./stages";
+import { NINE_ZERO_WELL, SIX_THREE_WELL, wellStage, type WellStage } from "./stages";
 import type { BoardOverlay } from "../../../../../Play/Board";
 import type { BoardSlide } from "../../../Slide";
 
@@ -26,10 +26,10 @@ const ghosts = (placements: ReadonlyArray<Placement>): ReadonlyArray<BoardOverla
 		label: placement.mino.toUpperCase(),
 	}));
 
-const countOf = (board: ReadonlyArray<Placement>): BoardOverlay =>
+const countOf = (board: ReadonlyArray<Placement>, stage: WellStage): BoardOverlay =>
 	fourCount(
 		board.reduce((stack, placement) => lockCells(stack, placementCells(placement), "none").board, simBoardOf([])),
-		wellStage("nine-zero"),
+		stage,
 	);
 
 const WELL_I: Placement = { mino: Mino.I, orientation: "right", column: NINE_ZERO_WELL, row: 0 };
@@ -83,7 +83,7 @@ const CLOSED_BOX = placed([
 
 const cellsOf = (placements: ReadonlyArray<Placement>): ReadonlyArray<Block> => placements.flatMap(placementCells);
 
-const COUNT_BOARD = placed([
+const NINE_ZERO_COUNT = placed([
 	[Mino.J, "spawn", 0, 0],
 	[Mino.T, "spawn", 3, 0],
 	[Mino.L, "spawn", 6, 0],
@@ -94,7 +94,21 @@ const COUNT_BOARD = placed([
 	[Mino.O, "spawn", 3, 2],
 ]);
 
-export const WELLS_SLIDES: ReadonlyArray<BoardSlide> = [
+const SIX_THREE_COUNT = placed([
+	[Mino.O, "spawn", 0, 0],
+	[Mino.O, "spawn", 2, 0],
+	[Mino.O, "spawn", 4, 0],
+	[Mino.O, "spawn", 0, 2],
+	[Mino.O, "spawn", 2, 2],
+	[Mino.O, "spawn", 4, 2],
+	[Mino.J, "spawn", 7, 0],
+	[Mino.S, "right", 7, 1],
+	[Mino.L, "left", 8, 1],
+]);
+
+const COUNT_NOTE = { text: "Count the complete rows above the well floor. At four, the I clears a quad.", aims: [] };
+
+export const NINE_ZERO_SLIDES: ReadonlyArray<BoardSlide> = [
 	{
 		title: "The right well",
 		notes: [
@@ -138,6 +152,16 @@ export const WELLS_SLIDES: ReadonlyArray<BoardSlide> = [
 		marks: [WELL_I],
 		overlays: [wellTint(NINE_ZERO_WELL), { kind: "ghost", cells: SHORT_CELL, tone: "pink", label: null }],
 	},
+	{
+		title: "Count to 4",
+		notes: [COUNT_NOTE],
+		board: NINE_ZERO_COUNT,
+		marks: [],
+		overlays: [wellTint(NINE_ZERO_WELL), countOf(NINE_ZERO_COUNT, wellStage("nine-zero"))],
+	},
+];
+
+export const SIX_THREE_SLIDES: ReadonlyArray<BoardSlide> = [
 	{
 		title: "Why 6-3",
 		notes: [
@@ -211,9 +235,9 @@ export const WELLS_SLIDES: ReadonlyArray<BoardSlide> = [
 	},
 	{
 		title: "Count to 4",
-		notes: [{ text: "Count the complete rows above the well floor. At four, the I clears a quad.", aims: [] }],
-		board: COUNT_BOARD,
+		notes: [COUNT_NOTE],
+		board: SIX_THREE_COUNT,
 		marks: [],
-		overlays: [wellTint(NINE_ZERO_WELL), countOf(COUNT_BOARD)],
+		overlays: [wellTint(SIX_THREE_WELL), countOf(SIX_THREE_COUNT, wellStage("six-three"))],
 	},
 ];

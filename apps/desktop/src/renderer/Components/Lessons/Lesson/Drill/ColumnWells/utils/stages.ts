@@ -27,7 +27,7 @@ const STAGE_LINES = 40;
 
 const CEILING = 15;
 
-export const WELL_STAGES: ReadonlyArray<WellStage> = [
+const WELL_STAGES: ReadonlyArray<WellStage> = [
 	{
 		id: "nine-zero",
 		title: "9-0",
@@ -109,3 +109,9 @@ export const wellStage = (id: WellStageId): WellStage => {
 
 	return stage;
 };
+
+const stagesOf = (ids: ReadonlyArray<WellStageId>): ReadonlyArray<WellStage> => ids.map(wellStage);
+
+export const NINE_ZERO_STAGES: ReadonlyArray<WellStage> = stagesOf(["nine-zero", "eternal"]);
+
+export const SIX_THREE_STAGES: ReadonlyArray<WellStage> = stagesOf(["three-side", "six-side", "six-three", "convert"]);
