@@ -13,6 +13,10 @@ export const QUARTER_TURN_KEYS: ReadonlyArray<GameKey> = ["rotateCW", "rotateCCW
 
 export const ROTATION_KEYS: ReadonlyArray<GameKey> = [...QUARTER_TURN_KEYS, "rotate180"];
 
+export type TurnKey = Extract<GameKey, "rotateCW" | "rotateCCW" | "rotate180">;
+
+export type MoveStep = { readonly tap: ShiftKey | TurnKey | "softDrop" } | { readonly das: ShiftKey };
+
 interface Wait {
 	readonly wait?: number;
 }

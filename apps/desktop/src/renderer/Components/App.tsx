@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, type FC } from "react";
+import { createBoard } from "../models/Board";
+import { createLayoutState } from "../models/LayoutState";
+import { createNavigationState } from "../models/NavigationState";
 import { createSettings } from "../models/Settings";
 import { createSound } from "../utils/createSound";
-import { findLessonPlace } from "../utils/lessonViews";
 import { mainEvents } from "../utils/mainEventsOfWindow";
-import { restoreNavigation, toward, type Navigation } from "../utils/navigation";
+import { restoreNavigation } from "../utils/navigation";
 import { createWorkerSearch } from "../utils/workerSearch";
-import { LESSON_GROUPS } from "./Lessons/utils/catalog";
-import { Play } from "./Play";
+import { Layout } from "./Layout";
+import { Pages } from "./Pages";
+import { VIEWS } from "./Pages/utils/pages";
 import type { AppContext } from "../models/AppContext";
-import type { View } from "../models/View";
 
 interface AppProps {
 	readonly savedSettings: string | null;
 }
 
-export function App({ savedSettings }: AppProps) {
-	const [context] = useState<AppContext>(() => {
+export const App: FC<AppProps> = ({ savedSettings }) => {
+	const context = useMemo<AppContext>(() => {
 		const settings = createSettings(savedSettings, window.main.writeSettings);
 
 		return {
@@ -23,33 +25,16 @@ export function App({ savedSettings }: AppProps) {
 			mainEvents,
 			settings,
 			sound: createSound(settings),
-			lessons: LESSON_GROUPS,
+			board: createBoard(settings),
+			layout: createLayoutState(),
+			navigation: createNavigationState(restoreNavigation(VIEWS, window.location.hash)),
 			search: createWorkerSearch(),
 		};
-	});
-	const [{ view }, setNavigation] = useState<Navigation>(() =>
-		restoreNavigation(context.lessons, window.location.hash),
-	);
-	const navigate = useCallback((next: View) => setNavigation((current) => toward(current, next)), []);
-
-	useEffect(() => window.history.replaceState(null, "", `#${view}`), [view]);
-
-	if (view === "free-play" || view === "settings") return <Play view={view} onNavigate={navigate} context={context} />;
-
-	const place = findLessonPlace(context.lessons, view);
-
-	if (!place) return <Play view="free-play" onNavigate={navigate} context={context} />;
-
-	const { lesson, section } = place;
+	}, [savedSettings]);
 
 	return (
-		<lesson.Component
-			key={view}
-			lesson={lesson}
-			section={section}
-			view={view}
-			onNavigate={navigate}
-			context={context}
-		/>
+		<Layout context={context}>
+			<Pages context={context} />
+		</Layout>
 	);
-}
+};

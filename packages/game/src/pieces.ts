@@ -1,4 +1,5 @@
 import { Mino, tetrominoes, type TetrominoData } from "@haelp/teto/engine";
+import { BOARD_COLUMNS } from "./engineOptions";
 
 export type Block = [x: number, y: number];
 
@@ -30,6 +31,8 @@ export const pieceShape = (mino: Mino): TetrominoData => {
 export const boxBlocks = (mino: Mino, rotation: number): Array<Block> =>
 	(pieceShape(mino).matrix.data[rotation % ORIENTATIONS.length] ?? []).map(([x, y]) => [x, 0 - y]);
 
+export const spawnColumn = (mino: Piece): number => Math.floor(BOARD_COLUMNS / 2 - pieceShape(mino).matrix.w / 2);
+
 export const leftmost = (blocks: ReadonlyArray<Block>): number => Math.min(...blocks.map(([x]) => x));
 
 export const lowest = (blocks: ReadonlyArray<Block>): number => Math.min(...blocks.map(([, y]) => y));
@@ -42,7 +45,7 @@ export const placementCells = ({ mino, orientation, column, row }: Placement): A
 	return blocks.map(([x, y]) => [column + x - left, row + y - bottom]);
 };
 
-export const cellsKey = (cells: ReadonlyArray<Block>): string =>
+const cellsKey = (cells: ReadonlyArray<Block>): string =>
 	cells
 		.map(([x, y]) => `${x},${y}`)
 		.sort()

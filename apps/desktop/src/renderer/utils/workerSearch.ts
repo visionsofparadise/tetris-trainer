@@ -1,7 +1,8 @@
 import { wrap, type Endpoint } from "comlink";
 import type { WorkerSearches } from "./searchWorker";
+import type { FitResult } from "../logic/search/fit";
+import type { SearchResult } from "../logic/search/searchState";
 import type { SearchClient } from "../models/SearchClient";
-import type { FitResult, SearchResult } from "@tetris-trainer/game";
 
 const CALL_TIMEOUT_MS = 1000;
 

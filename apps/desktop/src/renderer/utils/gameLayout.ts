@@ -2,6 +2,8 @@ import { BOARD_COLUMNS, VISIBLE_ROWS } from "@tetris-trainer/game";
 
 export const SPAWN_ROWS = 2;
 
+export const NEXT_COUNT = 5;
+
 export interface Size {
 	readonly width: number;
 	readonly height: number;

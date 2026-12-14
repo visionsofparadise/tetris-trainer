@@ -1,5 +1,3 @@
-import { isKnownView } from "./lessonViews";
-import type { LessonGroup } from "../models/Lesson";
 import type { View } from "../models/View";
 
 export interface Navigation {
@@ -15,10 +13,10 @@ export const toward = ({ view, back }: Navigation, next: View): Navigation => {
 	return view === "settings" ? { view: back, back } : { view: next, back: view };
 };
 
-export const restoreNavigation = (groups: ReadonlyArray<LessonGroup>, hash: string): Navigation => {
-	const view = hash.replace(/^#/, "");
+export const restoreNavigation = (views: ReadonlyArray<View>, hash: string): Navigation => {
+	const view = views.find((candidate) => candidate === hash.replace(/^#/, ""));
 
-	if (!isKnownView(groups, view)) return START;
+	if (view === undefined) return START;
 
 	return view === "settings" ? toward(START, view) : { view, back: view };
 };

@@ -1,26 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { restoreNavigation, START, toward } from "./navigation";
-import type { LessonGroup } from "../models/Lesson";
+import type { View } from "../models/View";
 
-const PRACTICE = "lesson/tki-3/practice";
+const PRACTICE = "tki-3/practice";
 
-const GROUPS: ReadonlyArray<LessonGroup> = [
-	{
-		title: "Openers",
-		lessons: [
-			{
-				id: "tki-3",
-				title: "TKI-3",
-				detail: "",
-				sections: [{ id: "practice", title: "Practice" }],
-				Component: () => null,
-			},
-		],
-	},
-];
+const VIEWS: ReadonlyArray<View> = ["free-play", "settings", PRACTICE];
 
 describe("toward", () => {
-	it("opens settings from a lesson and closes back to it", () => {
+	it("opens settings from a page and closes back to it", () => {
 		const settings = toward({ view: PRACTICE, back: PRACTICE }, "settings");
 
 		expect(settings).toEqual({ view: "settings", back: PRACTICE });
@@ -34,12 +21,12 @@ describe("toward", () => {
 
 describe("restoreNavigation", () => {
 	it("reopens a known view from the address hash", () => {
-		expect(restoreNavigation(GROUPS, `#${PRACTICE}`)).toEqual({ view: PRACTICE, back: PRACTICE });
-		expect(restoreNavigation(GROUPS, "#settings")).toEqual({ view: "settings", back: "free-play" });
+		expect(restoreNavigation(VIEWS, `#${PRACTICE}`)).toEqual({ view: PRACTICE, back: PRACTICE });
+		expect(restoreNavigation(VIEWS, "#settings")).toEqual({ view: "settings", back: "free-play" });
 	});
 
 	it("starts at free play for an empty or unknown hash", () => {
-		expect(restoreNavigation(GROUPS, "")).toEqual(START);
-		expect(restoreNavigation(GROUPS, "#lesson/gone/learn")).toEqual(START);
+		expect(restoreNavigation(VIEWS, "")).toEqual(START);
+		expect(restoreNavigation(VIEWS, "#gone/learn")).toEqual(START);
 	});
 });

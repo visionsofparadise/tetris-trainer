@@ -1,17 +1,17 @@
 import { Mino } from "@haelp/teto/engine";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "./config";
-import { Game } from "./Game";
+import { Game, type GameStart } from "./Game";
+import type { Piece } from "./pieces";
 import { pressesToSteps, type KeyPress } from "./inputs";
-import { SetupError } from "./SetupError";
+import { EventError } from "./EventError";
 import type { PlaceEvent } from "./events";
 import type { GameKey } from "./script";
-import type { GameSetup } from "./setup";
 
 const FRAME_MS = 1000 / 60;
 
-const setup = (overrides: Partial<GameSetup>): GameSetup => ({
-	board: [],
+const setup = (overrides: Partial<GameStart>): GameStart => ({
+	events: [],
 	validate: true,
 	queue: { pieces: [], mode: "fresh-bag" },
 	holdEnabled: true,
@@ -19,7 +19,7 @@ const setup = (overrides: Partial<GameSetup>): GameSetup => ({
 	...overrides,
 });
 
-const loaded = (overrides: Partial<GameSetup>): Game => {
+const loaded = (overrides: Partial<GameStart>): Game => {
 	const game = new Game(DEFAULT_CONFIG.handling, 1);
 
 	game.load(setup(overrides));
@@ -95,9 +95,40 @@ describe("Game", () => {
 	});
 
 	describe("load", () => {
+		it("announces each load and restore", () => {
+			const game = loaded({ queue: { pieces: [Mino.T, Mino.O], mode: "any" } });
+			const heard: Array<string> = [];
+			const snapshot = game.snapshot();
+
+			game.on("load", () => heard.push("load"));
+			game.on("restore", () => heard.push("restore"));
+			game.load(setup({ queue: { pieces: [Mino.I], mode: "any" } }));
+			game.restore(snapshot);
+
+			expect(heard).toEqual(["load", "restore"]);
+		});
+
+		it("loads a new position from inside a place notification", () => {
+			const game = loaded({ queue: { pieces: [Mino.T, Mino.O], mode: "any" } });
+			const spawns: Array<Mino> = [];
+
+			game.on("place", () => {
+				game.load(setup({ queue: { pieces: [Mino.I, Mino.L], mode: "any" } }));
+				game.on("spawn", ({ mino }) => spawns.push(mino));
+			});
+			hardDrop(game);
+
+			expect({ falling: game.falling.mino, isOver: game.isOver, spawns, events: game.events }).toEqual({
+				falling: Mino.I,
+				isOver: false,
+				spawns: [],
+				events: [],
+			});
+		});
+
 		it("builds the board in drop order and clears full lines", () => {
 			const game = loaded({
-				board: [
+				events: [
 					{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 },
 					{ mino: Mino.I, orientation: "spawn", column: 4, row: 0 },
 					{ mino: Mino.O, orientation: "spawn", column: 8, row: 0 },
@@ -110,7 +141,7 @@ describe("Game", () => {
 
 		it("digs rows off the bottom and closes the cut pieces' bottom edges", () => {
 			const game = loaded({
-				board: [
+				events: [
 					{ mino: Mino.I, orientation: "right", column: 0, row: 0 },
 					{ mino: Mino.O, orientation: "spawn", column: 4, row: 0 },
 					{ dig: 2 },
@@ -124,7 +155,7 @@ describe("Game", () => {
 		});
 
 		it("writes grey rows from the floor up, bottom row last, as one outlined block", () => {
-			const game = loaded({ board: [{ rows: ["X.......XX", "XX...XXXXX"] }] });
+			const game = loaded({ events: [{ rows: ["X.......XX", "XX...XXXXX"] }] });
 
 			expect(filledColumns(game, 0)).toEqual([0, 1, 5, 6, 7, 8, 9]);
 			expect(filledColumns(game, 1)).toEqual([0, 8, 9]);
@@ -135,7 +166,7 @@ describe("Game", () => {
 
 		it("replaces the rows it covers", () => {
 			const game = loaded({
-				board: [{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 }, { rows: ["....XXXXXX"] }],
+				events: [{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 }, { rows: ["....XXXXXX"] }],
 				validate: false,
 			});
 
@@ -143,24 +174,24 @@ describe("Game", () => {
 		});
 
 		it("rejects a row of the wrong width or with another character", () => {
-			expect(() => loaded({ board: [{ rows: ["XXXX"] }] })).toThrow(
-				new SetupError("Board item 1 row 0 is 4 wide, not 10"),
+			expect(() => loaded({ events: [{ rows: ["XXXX"] }] })).toThrow(
+				new EventError("Event 1 row 0 is 4 wide, not 10"),
 			);
-			expect(() => loaded({ board: [{ rows: ["XXXXoXXXXX", "XXXXXXXXX."] }] })).toThrow(
-				new SetupError('Board item 1 row 1 holds "o", not X or .'),
+			expect(() => loaded({ events: [{ rows: ["XXXXoXXXXX", "XXXXXXXXX."] }] })).toThrow(
+				new EventError('Event 1 row 1 holds "o", not X or .'),
 			);
 		});
 
 		it("rejects a floating piece unless validation is off", () => {
-			const floating: GameSetup["board"] = [{ mino: Mino.I, orientation: "spawn", column: 0, row: 4 }];
+			const floating: GameStart["events"] = [{ mino: Mino.I, orientation: "spawn", column: 0, row: 4 }];
 
-			expect(() => loaded({ board: floating })).toThrow(new SetupError("Board item 1 (I) is floating"));
-			expect(filledColumns(loaded({ board: floating, validate: false }), 4)).toEqual([0, 1, 2, 3]);
+			expect(() => loaded({ events: floating })).toThrow(new EventError("Event 1 (I) is floating"));
+			expect(filledColumns(loaded({ events: floating, validate: false }), 4)).toEqual([0, 1, 2, 3]);
 		});
 
 		it("continues the board's bag after the fixed pieces", () => {
 			const game = loaded({
-				board: [
+				events: [
 					{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 },
 					{ mino: Mino.O, orientation: "spawn", column: 4, row: 0 },
 				],
@@ -172,13 +203,32 @@ describe("Game", () => {
 			expect(game.next.slice(1, 4).sort()).toEqual([Mino.J, Mino.L, Mino.Z]);
 		});
 
-		it("checks the queue against the bag only in the bag modes", () => {
-			const board: GameSetup["board"] = [{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 }];
+		it("starts a new bag once the events have drawn all seven pieces", () => {
+			const game = loaded({
+				events: [
+					{ hold: Mino.I },
+					{ mino: Mino.O, orientation: "spawn", column: 0, row: 0 },
+					{ mino: Mino.S, orientation: "spawn", column: 2, row: 0 },
+					{ mino: Mino.Z, orientation: "spawn", column: 5, row: 0 },
+					{ mino: Mino.L, orientation: "spawn", column: 0, row: 2 },
+					{ mino: Mino.J, orientation: "spawn", column: 3, row: 2 },
+					{ mino: Mino.T, orientation: "spawn", column: 6, row: 2 },
+				],
+				queue: { pieces: [Mino.T], mode: "continue-bag" },
+				validate: false,
+			});
 
-			expect(() => loaded({ board, queue: { pieces: [Mino.I], mode: "continue-bag" } })).toThrow(
+			expect(game.falling.mino).toBe(Mino.T);
+			expect(game.next.slice(0, 6).sort()).toEqual([Mino.I, Mino.J, Mino.L, Mino.O, Mino.S, Mino.Z]);
+		});
+
+		it("checks the queue against the bag only in the bag modes", () => {
+			const events: GameStart["events"] = [{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 }];
+
+			expect(() => loaded({ events, queue: { pieces: [Mino.I], mode: "continue-bag" } })).toThrow(
 				"Queue piece 1 (I)",
 			);
-			expect(loaded({ board, queue: { pieces: [Mino.I], mode: "fresh-bag" } }).falling.mino).toBe(Mino.I);
+			expect(loaded({ events, queue: { pieces: [Mino.I], mode: "fresh-bag" } }).falling.mino).toBe(Mino.I);
 			expect(loaded({ queue: { pieces: [Mino.I, Mino.I, Mino.I], mode: "any" } }).next.slice(0, 2)).toEqual([
 				Mino.I,
 				Mino.I,
@@ -187,7 +237,7 @@ describe("Game", () => {
 
 		it("applies the hold setting", () => {
 			const game = loaded({
-				board: [{ hold: Mino.I }, { mino: Mino.O, orientation: "spawn", column: 0, row: 0 }],
+				events: [{ hold: Mino.I }, { mino: Mino.O, orientation: "spawn", column: 0, row: 0 }],
 				queue: { pieces: [Mino.T], mode: "any" },
 				holdEnabled: false,
 			});
@@ -195,39 +245,39 @@ describe("Game", () => {
 			game.press("hold");
 			game.step();
 
-			expect(game.hold).toBe(Mino.I);
+			expect(game.held).toBe(Mino.I);
 			expect(game.falling.mino).toBe(Mino.T);
 		});
 
 		it("plays hold steps into the hold, the falling piece and the bag", () => {
 			const game = loaded({
-				board: [{ hold: Mino.T }, { mino: Mino.I, orientation: "spawn", column: 0, row: 0 }, { hold: Mino.O }],
+				events: [{ hold: Mino.T }, { mino: Mino.I, orientation: "spawn", column: 0, row: 0 }, { hold: Mino.O }],
 				queue: { pieces: [Mino.S], mode: "continue-bag" },
 			});
 
 			game.press("hold");
 			game.step();
 
-			expect(game.hold).toBe(Mino.O);
+			expect(game.held).toBe(Mino.O);
 			expect(game.falling.mino).toBe(Mino.T);
 			expect(game.next[0]).toBe(Mino.S);
 			expect(game.next.slice(1, 4).sort()).toEqual([Mino.J, Mino.L, Mino.Z]);
 		});
 
 		it("rejects hold steps real play could not make", () => {
-			expect(() => loaded({ board: [{ hold: Mino.T }, { hold: Mino.O }] })).toThrow(
-				new SetupError("Board item 2 (hold O) holds again before a piece is placed"),
+			expect(() => loaded({ events: [{ hold: Mino.T }, { hold: Mino.O }] })).toThrow(
+				new EventError("Event 2 (hold O) holds again before a piece is placed"),
 			);
 			expect(() =>
 				loaded({
-					board: [
+					events: [
 						{ hold: Mino.T },
 						{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 },
 						{ hold: Mino.O },
 						{ mino: Mino.I, orientation: "spawn", column: 4, row: 0 },
 					],
 				}),
-			).toThrow(new SetupError("Board item 4 (I) must place the T that came out of hold"));
+			).toThrow(new EventError("Event 4 (I) must place the T that came out of hold"));
 		});
 	});
 
@@ -305,23 +355,185 @@ describe("Game", () => {
 		expect(game.stats.frames).toBe(1);
 	});
 
-	it("adds garbage under the stack and removes it from the bottom", () => {
-		const game = loaded({ board: [{ mino: Mino.O, orientation: "spawn", column: 0, row: 0 }] });
+	it("adds garbage under the stack", () => {
+		const game = loaded({ events: [{ mino: Mino.O, orientation: "spawn", column: 0, row: 0 }] });
 
 		game.addGarbage({ column: 3, amount: 2 });
 
 		expect(filledColumns(game, 0)).toEqual([0, 1, 2, 4, 5, 6, 7, 8, 9]);
 		expect(game.board[2]?.[0]).toBe(Mino.O);
-		expect(game.removeGarbage(1)).toBe(1);
-		expect(game.board[1]?.[0]).toBe(Mino.O);
-		expect(game.board[0]?.[0]).toBe(Mino.GARBAGE);
+	});
+
+	describe("single moves", () => {
+		const spawned = (mino: Piece): Game => loaded({ queue: { pieces: [mino], mode: "fresh-bag" } });
+
+		it("lists every single move that changes the spawned piece's position", () => {
+			expect(
+				spawned(Mino.T)
+					.nextMoves()
+					.map(({ step }) => step),
+			).toEqual([
+				{ tap: "moveLeft" },
+				{ tap: "moveRight" },
+				{ das: "moveLeft" },
+				{ das: "moveRight" },
+				{ tap: "rotateCW" },
+				{ tap: "rotateCCW" },
+				{ tap: "rotate180" },
+				{ tap: "softDrop" },
+			]);
+		});
+
+		it("leaves out a move the wall blocks", () => {
+			const game = spawned(Mino.T);
+
+			expect(game.move({ das: "moveLeft" })).toBe(true);
+			expect(game.move({ tap: "moveLeft" })).toBe(false);
+			expect(game.nextMoves().map(({ step }) => step)).not.toContainEqual({ tap: "moveLeft" });
+		});
+
+		it("keeps the piece where it was after listing moves, and moves it to a listed position", () => {
+			const game = spawned(Mino.L);
+			const before = game.position;
+			const [first] = game.nextMoves();
+
+			expect(game.position).toEqual(before);
+
+			if (first) game.moveTo(first.position);
+
+			expect(game.position).toEqual(first?.position);
+		});
+	});
+
+	describe("edits", () => {
+		it("places the falling piece and spawns the next", () => {
+			const game = loaded({ queue: { pieces: [Mino.T, Mino.O], mode: "fresh-bag" } });
+
+			game.place({ mino: Mino.T, orientation: "spawn", column: 0, row: 0 });
+
+			expect(filledColumns(game, 0)).toEqual([0, 1, 2]);
+			expect(game.falling.mino).toBe(Mino.O);
+			expect(game.events).toEqual([{ mino: Mino.T, orientation: "spawn", column: 0, row: 0 }]);
+		});
+
+		it("rejects a placement of a piece other than the falling one, or a floating one", () => {
+			const game = loaded({ queue: { pieces: [Mino.T], mode: "fresh-bag" } });
+
+			expect(() => game.place({ mino: Mino.O, orientation: "spawn", column: 0, row: 0 })).toThrow(
+				new EventError("Event 1 (O) must place the falling T"),
+			);
+			expect(() => game.place({ mino: Mino.T, orientation: "spawn", column: 0, row: 3 })).toThrow(
+				new EventError("Event 1 (T) is floating"),
+			);
+			expect(game.events).toEqual([]);
+		});
+
+		it("holds the falling piece", () => {
+			const game = loaded({ queue: { pieces: [Mino.T, Mino.O], mode: "fresh-bag" } });
+
+			expect(game.hold()).toBe(true);
+			expect(game.held).toBe(Mino.T);
+			expect(game.falling.mino).toBe(Mino.O);
+			expect(game.events).toEqual([{ hold: Mino.T }]);
+		});
+
+		it("removes garbage rows from the bottom", () => {
+			const game = loaded({ events: [{ mino: Mino.O, orientation: "spawn", column: 0, row: 0 }] });
+
+			game.addGarbage({ column: 3, amount: 2 });
+
+			expect(game.removeGarbage(1)).toBe(1);
+			expect(game.board[1]?.[0]).toBe(Mino.O);
+			expect(game.board[0]?.[0]).toBe(Mino.GARBAGE);
+		});
+
+		it("digs rows off the bottom and writes rows from the floor", () => {
+			const game = loaded({});
+
+			game.writeRows(["X.......XX", "XX...XXXXX"]);
+			game.dig(1);
+
+			expect(filledColumns(game, 0)).toEqual([0, 8, 9]);
+			expect(game.events).toEqual([{ rows: ["X.......XX", "XX...XXXXX"] }, { dig: 1 }]);
+		});
+
+		it("rebuilds the same position from the events of edits and play", () => {
+			const game = loaded({ queue: { pieces: [Mino.T, Mino.O, Mino.I, Mino.L], mode: "fresh-bag" } });
+
+			game.writeRows(["XXXX.XXXXX"]);
+			game.place({ mino: Mino.T, orientation: "spawn", column: 0, row: 1 });
+			game.hold();
+			game.addGarbage({ column: 2, amount: 1 });
+			hardDrop(game);
+			game.removeGarbage(1);
+			game.dig(1);
+
+			const replayed = loaded({ events: game.events, queue: { pieces: [], mode: "continue-bag" } });
+
+			expect(replayed.board).toEqual(game.board);
+			expect(replayed.held).toBe(game.held);
+		});
+	});
+
+	describe("events", () => {
+		it("starts with the events it loads", () => {
+			const events: GameStart["events"] = [
+				{ hold: Mino.T },
+				{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 },
+			];
+
+			expect(loaded({ events }).events).toEqual(events);
+		});
+
+		it("records the holds, locks and garbage of play", () => {
+			const game = loaded({ queue: { pieces: [Mino.T, Mino.O], mode: "fresh-bag" } });
+
+			game.press("hold");
+			game.step();
+			game.release("hold");
+			game.step();
+			hardDrop(game);
+			game.addGarbage({ column: 0, amount: 1 });
+
+			expect(game.events).toEqual([
+				{ hold: Mino.T },
+				{ mino: Mino.O, orientation: "spawn", column: 4, row: 0 },
+				{ column: 0, amount: 1 },
+			]);
+		});
+
+		it("rebuilds the position of play when loaded back", () => {
+			const game = loaded({ queue: { pieces: [Mino.T, Mino.O, Mino.I], mode: "fresh-bag" } });
+
+			game.press("hold");
+			game.step();
+			game.release("hold");
+			game.step();
+			hardDrop(game);
+
+			const replayed = loaded({ events: game.events, queue: { pieces: [Mino.I], mode: "continue-bag" } });
+
+			expect(replayed.board).toEqual(game.board);
+			expect(replayed.held).toBe(game.held);
+			expect(replayed.falling.mino).toBe(game.falling.mino);
+		});
+
+		it("restores the events with a snapshot", () => {
+			const game = loaded({ queue: { pieces: [Mino.T], mode: "fresh-bag" } });
+			const snapshot = game.snapshot();
+
+			hardDrop(game);
+			game.restore(snapshot);
+
+			expect(game.events).toEqual([]);
+		});
 	});
 });
 
 describe("tiles", () => {
 	it("keeps touching pieces of the same type distinct", () => {
 		const game = loaded({
-			board: [
+			events: [
 				{ mino: Mino.O, orientation: "spawn", column: 0, row: 0 },
 				{ mino: Mino.O, orientation: "spawn", column: 2, row: 0 },
 			],
@@ -390,6 +602,21 @@ describe("key timings", () => {
 		]);
 	});
 
+	it("plays held keys by the handling it was last given", () => {
+		const spawn = tPiece().position.x;
+		const slow = tPiece();
+		const fast = tPiece();
+
+		slow.setHandling({ ...DEFAULT_CONFIG.handling, das: 100 });
+
+		for (const game of [slow, fast]) {
+			game.press("moveLeft");
+			game.step(30);
+		}
+
+		expect({ slow: spawn - slow.position.x, fast: fast.position.x }).toEqual({ slow: 1, fast: 0 });
+	});
+
 	it("marks a shift blocked when it held the piece at the wall before a turn moved it off", () => {
 		const game = new Game({ ...DEFAULT_CONFIG.handling, dcd: 3 }, 1);
 		const places = placed(game);
@@ -416,7 +643,7 @@ describe("key timings", () => {
 
 	it("judges a shift held at lock against the board before the lock clears lines", () => {
 		const game = loaded({
-			board: [
+			events: [
 				{ mino: Mino.I, orientation: "spawn", column: 0, row: 0 },
 				{ mino: Mino.I, orientation: "spawn", column: 4, row: 0 },
 			],

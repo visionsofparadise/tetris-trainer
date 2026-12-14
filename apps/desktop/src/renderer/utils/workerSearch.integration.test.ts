@@ -1,6 +1,10 @@
-import { DEFAULT_CONFIG, LIVE_BUDGET, Mino, simBoardOf, type MoveRules, type SearchState } from "@tetris-trainer/game";
+import { DEFAULT_CONFIG, Mino } from "@tetris-trainer/game";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { searchClientOn } from "./workerSearch";
+import { LIVE_BUDGET } from "../logic/search/budgets";
+import { type MoveRules } from "../logic/search/moves";
+import { type SearchState } from "../logic/search/searchState";
+import { simBoardOf } from "../logic/search/sim/simBoard";
 
 class SilentWorker extends EventTarget {
 	postMessage(): void {}

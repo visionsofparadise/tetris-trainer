@@ -1,14 +1,13 @@
 import {
-	QUARTER_TURN_KEYS,
 	ROTATION_KEYS,
 	SHIFT_KEYS,
 	type GameKey,
 	type InputType,
-	type ScriptStep,
+	type MoveStep,
 	type ShiftKey,
+	type TurnKey,
 } from "./script";
 import type { Handling } from "./config";
-import type { FinesseOptions } from "./finesse";
 
 export interface KeyPress {
 	readonly key: GameKey;
@@ -31,6 +30,8 @@ export interface RecordedInput {
 type Opened = Omit<KeyPress, "up"> & { readonly up?: number };
 
 export const isShiftKey = (key: GameKey): key is ShiftKey => SHIFT_KEYS.some((shift) => shift === key);
+
+const isTurnKey = (key: GameKey): key is TurnKey => ROTATION_KEYS.includes(key);
 
 export const isMoveOrTurnKey = (key: GameKey): boolean => isShiftKey(key) || ROTATION_KEYS.includes(key);
 
@@ -124,18 +125,11 @@ const userTurns = (presses: ReadonlyArray<KeyPress>): Array<KeyPress> =>
 export const isDasPress = (press: KeyPress, handling: Handling): boolean =>
 	isShiftKey(press.key) && press.up - press.down >= handling.das;
 
-export const pressesToSteps = (presses: ReadonlyArray<KeyPress>, handling: Handling): Array<ScriptStep> =>
-	userTurns(presses).map((press) => {
+export const pressesToSteps = (presses: ReadonlyArray<KeyPress>, handling: Handling): Array<MoveStep> =>
+	userTurns(presses).flatMap((press): Array<MoveStep> => {
 		const { key } = press;
 
-		return isShiftKey(key) && isDasPress(press, handling) ? { das: key } : { tap: key };
-	});
+		if (isShiftKey(key)) return [isDasPress(press, handling) ? { das: key } : { tap: key }];
 
-export const playerPresses = (presses: ReadonlyArray<KeyPress>, { allow180 }: FinesseOptions): number =>
-	userTurns(presses).reduce<{ readonly count: number; readonly unpaired: GameKey | null }>(
-		({ count, unpaired }, { key }) =>
-			allow180 && key === unpaired
-				? { count, unpaired: null }
-				: { count: count + 1, unpaired: QUARTER_TURN_KEYS.includes(key) ? key : null },
-		{ count: 0, unpaired: null },
-	).count;
+		return isTurnKey(key) ? [{ tap: key }] : [];
+	});
