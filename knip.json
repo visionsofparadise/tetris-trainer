@@ -3,7 +3,7 @@
 	"workspaces": {
 		".": {
 			"project": ["*.mjs"],
-			"ignoreDependencies": ["prettier", "@commitlint/cli"]
+			"ignoreDependencies": ["prettier", "@commitlint/cli", "jscpd"]
 		},
 		"packages/*": {
 			"project": ["src/**/*.ts"]
